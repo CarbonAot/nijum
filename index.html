@@ -140,7 +140,7 @@
   .mode-chip {
     display: inline-block;
     margin-top: 2px;
-    padding: 2px 8px;
+    padding: 3px 9px;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: rgba(18, 12, 22, 0.88);
@@ -149,6 +149,7 @@
     font-size: 10px;
     cursor: pointer;
     letter-spacing: 0.05em;
+    touch-action: manipulation;
   }
   .mode-chip:active {
     border-color: var(--rose-border);
@@ -160,6 +161,10 @@
   .mode-chip.audio-on {
     border-color: var(--rose-border);
     color: rgba(255, 198, 218, 0.94);
+  }
+  .mode-chip.audio-loading {
+    border-color: rgba(255, 198, 218, 0.48);
+    color: rgba(255, 220, 232, 0.9);
   }
 
   .poetic-line {
@@ -200,6 +205,12 @@
     pointer-events: none;
     z-index: 7;
     transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+  .lang-toast.wrap {
+    white-space: normal;
+    border-radius: 14px;
+    max-width: min(92vw, 380px);
+    padding: 9px 14px;
   }
   .lang-toast.show {
     opacity: 1;
@@ -376,7 +387,7 @@
 
 <div class="stage-bg"></div>
 <canvas id="view"></canvas>
-<audio id="bgAudio" preload="auto" loop playsinline></audio>
+<audio id="bgAudio" preload="auto" loop playsinline webkit-playsinline></audio>
 
 <div class="bracket tl"></div>
 <div class="bracket tr"></div>
@@ -395,8 +406,8 @@
         <span id="timerLabel">00:00</span> · <span id="statusLabel">READY</span>
       </div>
       <div>
-        <button class="mode-chip" id="modeChip" title="Switch color mode">1.0× · b&w+spot</button>
-        <button class="mode-chip" id="audioChip" title="Toggle music" aria-label="Toggle music">♪ off</button>
+        <button type="button" class="mode-chip" id="modeChip" title="Switch color mode">1.0× · b&w+spot</button>
+        <button type="button" class="mode-chip" id="audioChip" title="Toggle music" aria-label="Toggle music">♪ off</button>
       </div>
     </div>
   </div>
@@ -744,12 +755,27 @@
 
   function showToast(seg, persistMs = 2800) {
     if (!seg) return;
+    langToast.classList.remove("wrap");
     toastLang.textContent = seg.langNative + " · " + seg.langEn;
     toastText.textContent = seg.text;
     langToast.classList.add("show");
     clearTimeout(toastTimer);
     if (persistMs > 0) {
       toastTimer = setTimeout(() => langToast.classList.remove("show"), persistMs);
+    }
+  }
+
+  function showInfoToast(label, message, persistMs = 4500) {
+    langToast.classList.add("wrap");
+    toastLang.textContent = label;
+    toastText.textContent = message;
+    langToast.classList.add("show");
+    clearTimeout(toastTimer);
+    if (persistMs > 0) {
+      toastTimer = setTimeout(() => {
+        langToast.classList.remove("show");
+        langToast.classList.remove("wrap");
+      }, persistMs);
     }
   }
 
@@ -1460,71 +1486,274 @@
   window.addEventListener("resize", updateLayout);
 
   /* -------------------------------------------------------------
-     BACKGROUND AUDIO (Set AUDIO_SRC above; auto-unlocks on tap)
+     BACKGROUND AUDIO (Set AUDIO_SRC above; fallback + diagnostics)
   ------------------------------------------------------------- */
-  bgAudio.src = AUDIO_SRC;
-  bgAudio.loop = true;
+  const AUDIO_CANDIDATES = Array.from(new Set([
+    AUDIO_SRC,
+    "Music.mp3",
+    "music.MP3",
+    "music.m4a",
+    "song.mp3",
+    "audio.mp3",
+    "bgm.mp3",
+    "music.mpeg",
+    "music.ogg",
+    "music.wav"
+  ]));
 
+  let candidateIdx = 0;
+  let audioRetryBust = "";
   let userMuted = false;
+  let audioPlaying = false;
+  let audioLoading = false;
+  let playPending = false;
+  let allAudioFailed = false;
+  let userInitiatedAudio = false;
+  let switchingCandidate = false;
+  let diagnosedText = "";
+  let srcToken = 0;
+  let advancedToken = -1;
 
-  function updateAudioChip() {
-    const playing = !bgAudio.paused && !bgAudio.ended;
-    audioChip.textContent = playing ? "♪ on" : "♪ off";
-    audioChip.classList.toggle("audio-on", playing);
+  bgAudio.loop = true;
+  bgAudio.muted = false;
+  bgAudio.volume = 1.0;
+
+  function buildAudioUrl(name) {
+    return audioRetryBust ? `${name}?v=${audioRetryBust}` : name;
+  }
+
+  function setAudioSource(idx) {
+    candidateIdx = idx;
+    srcToken += 1;
+    const url = buildAudioUrl(AUDIO_CANDIDATES[candidateIdx]);
+    bgAudio.setAttribute("src", url);
+    bgAudio.load();
+  }
+
+  function setChipState(state) {
+    audioChip.classList.toggle("audio-on", state === "on");
+    audioChip.classList.toggle("audio-loading", state === "loading");
+    if (state === "on") audioChip.textContent = "♪ on";
+    else if (state === "loading") audioChip.textContent = "♪ …";
+    else audioChip.textContent = "♪ off";
   }
 
   function removeUnlockListeners() {
+    document.removeEventListener("pointerup", unlockAudio, true);
     document.removeEventListener("touchend", unlockAudio, true);
     document.removeEventListener("click", unlockAudio, true);
     document.removeEventListener("keydown", unlockAudio, true);
   }
 
-  function tryPlayAudio() {
+  function describeMediaError() {
+    const err = bgAudio.error;
+    if (!err) return `${AUDIO_SRC} not found in same folder`;
+    if (err.code === 1) return "Audio loading was stopped — tap ♪ off to retry";
+    if (err.code === 2) return "Network error loading audio — check internet";
+    if (err.code === 3) return "Audio corrupt or unsupported codec — use MP3";
+    return `${AUDIO_SRC} not found or wrong format`;
+  }
+
+  function diagnoseMissingAudio(showNow) {
+    const fallbackMsg = diagnosedText || describeMediaError();
+    if (showNow) showInfoToast("AUDIO", fallbackMsg, 5200);
+    if (!location.protocol.startsWith("http") || typeof fetch !== "function") return;
+    fetch(buildAudioUrl(AUDIO_SRC), { method: "HEAD", cache: "no-store" })
+      .then((res) => {
+        const ct = (res.headers.get("content-type") || "").toLowerCase();
+        const cl = res.headers.get("content-length");
+        if (res.status === 404) {
+          diagnosedText = `${AUDIO_SRC} not found (404) — upload it next to index.html`;
+        } else if (!res.ok) {
+          diagnosedText = `${AUDIO_SRC} failed (HTTP ${res.status})`;
+        } else if (ct.includes("text/html")) {
+          diagnosedText = `${AUDIO_SRC} is an HTML page, not an MP3 file`;
+        } else if (cl === "0") {
+          diagnosedText = `${AUDIO_SRC} is empty (0 bytes) — re-upload MP3`;
+        } else {
+          diagnosedText = `Cannot play ${AUDIO_SRC} (${ct || "unknown format"}) — use MP3`;
+        }
+        audioChip.title = diagnosedText;
+        if (showNow && allAudioFailed) showInfoToast("AUDIO", diagnosedText, 5500);
+      })
+      .catch(() => {});
+  }
+
+  function tryNextCandidate(shouldPlay, token) {
+    if (token !== srcToken || advancedToken === token) return false;
+    advancedToken = token;
+    if (candidateIdx + 1 < AUDIO_CANDIDATES.length) {
+      switchingCandidate = true;
+      setAudioSource(candidateIdx + 1);
+      switchingCandidate = false;
+      if (shouldPlay && !userMuted) {
+        tryPlayAudio(userInitiatedAudio);
+      }
+      return true;
+    }
+    allAudioFailed = true;
+    audioPlaying = false;
+    audioLoading = false;
+    playPending = false;
+    setChipState("off");
+    audioChip.title = `${AUDIO_SRC} not found`;
+    diagnoseMissingAudio(userInitiatedAudio);
+    return false;
+  }
+
+  function tryPlayAudio(fromUser) {
     if (userMuted) return;
-    const p = bgAudio.play();
+    if (fromUser) userInitiatedAudio = true;
+    if (allAudioFailed) {
+      if (fromUser) {
+        diagnosedText = "";
+        allAudioFailed = false;
+        audioRetryBust = String(Date.now());
+        switchingCandidate = true;
+        setAudioSource(0);
+        switchingCandidate = false;
+      } else {
+        return;
+      }
+    }
+    if (playPending && !fromUser) return;
+
+    bgAudio.muted = false;
+    bgAudio.volume = 1.0;
+    const token = srcToken;
+    playPending = true;
+    audioLoading = true;
+    if (fromUser && !audioPlaying) setChipState("loading");
+
+    let p;
+    try {
+      p = bgAudio.play();
+    } catch (err) {
+      if (token !== srcToken) return;
+      playPending = false;
+      audioLoading = false;
+      if (err && err.name === "NotAllowedError") {
+        setChipState("off");
+      } else {
+        tryNextCandidate(Boolean(fromUser), token);
+      }
+      return;
+    }
+
     if (p && typeof p.then === "function") {
       p.then(() => {
-        removeUnlockListeners();
-        updateAudioChip();
-      }).catch(() => {
-        updateAudioChip();
+        if (token !== srcToken) return;
+        playPending = false;
+        audioPlaying = !bgAudio.paused && !bgAudio.ended;
+        audioLoading = false;
+        if (audioPlaying) {
+          allAudioFailed = false;
+          setChipState("on");
+          removeUnlockListeners();
+        }
+      }).catch((err) => {
+        if (token !== srcToken) return;
+        playPending = false;
+        audioLoading = false;
+        const name = err && err.name ? err.name : "";
+        if (name === "AbortError") {
+          if (!audioPlaying && !switchingCandidate) setChipState("off");
+          return;
+        }
+        if (name === "NotAllowedError") {
+          audioPlaying = false;
+          setChipState("off");
+          if (fromUser) showInfoToast("AUDIO", "Browser blocked autoplay — tap ♪ off again", 3600);
+          return;
+        }
+        // NotSupportedError / missing file / decode issue -> try next filename
+        if (!tryNextCandidate(Boolean(fromUser), token)) {
+          setChipState("off");
+        }
       });
     }
   }
 
   function unlockAudio(e) {
-    if (userMuted || bgAudio.error) {
-      removeUnlockListeners();
+    if (userMuted || audioPlaying || allAudioFailed) {
+      if (audioPlaying) removeUnlockListeners();
       return;
     }
     if (e && e.target && e.target.closest && e.target.closest("#audioChip")) {
       return;
     }
-    tryPlayAudio();
+    tryPlayAudio(false);
   }
 
+  setAudioSource(0);
+
+  document.addEventListener("pointerup", unlockAudio, true);
   document.addEventListener("touchend", unlockAudio, { capture: true, passive: true });
   document.addEventListener("click", unlockAudio, true);
   document.addEventListener("keydown", unlockAudio, true);
 
-  audioChip.addEventListener("click", () => {
-    if (bgAudio.paused || bgAudio.ended) {
-      userMuted = false;
-      if (bgAudio.error) bgAudio.load();
-      tryPlayAudio();
-    } else {
+  audioChip.addEventListener("click", (e) => {
+    e.stopPropagation();
+    if (audioPlaying || (!bgAudio.paused && !bgAudio.ended && bgAudio.readyState >= 2 && !bgAudio.error)) {
       userMuted = true;
+      userInitiatedAudio = false;
+      audioPlaying = false;
+      audioLoading = false;
+      playPending = false;
       bgAudio.pause();
       removeUnlockListeners();
-      updateAudioChip();
+      setChipState("off");
+    } else {
+      userMuted = false;
+      tryPlayAudio(true);
     }
   });
 
-  bgAudio.addEventListener("play", updateAudioChip);
-  bgAudio.addEventListener("pause", updateAudioChip);
+  bgAudio.addEventListener("playing", () => {
+    audioPlaying = true;
+    audioLoading = false;
+    playPending = false;
+    allAudioFailed = false;
+    audioChip.title = `Playing ${AUDIO_CANDIDATES[candidateIdx]}`;
+    setChipState("on");
+    removeUnlockListeners();
+  });
+
+  bgAudio.addEventListener("waiting", () => {
+    if (!userMuted && !bgAudio.paused && !bgAudio.error) {
+      audioLoading = true;
+      setChipState("loading");
+    }
+  });
+
+  bgAudio.addEventListener("pause", () => {
+    if (switchingCandidate) return;
+    audioPlaying = false;
+    audioLoading = false;
+    if (!playPending) setChipState("off");
+  });
+
+  bgAudio.addEventListener("ended", () => {
+    if (!userMuted && !allAudioFailed && !bgAudio.error) {
+      try {
+        bgAudio.currentTime = 0;
+        tryPlayAudio(false);
+      } catch (_) {
+        audioPlaying = false;
+        setChipState("off");
+      }
+    } else {
+      audioPlaying = false;
+      setChipState("off");
+    }
+  });
+
   bgAudio.addEventListener("error", () => {
-    audioChip.title = `${AUDIO_SRC} not found`;
-    updateAudioChip();
+    if (switchingCandidate || !bgAudio.error) return;
+    audioPlaying = false;
+    audioLoading = false;
+    playPending = false;
+    tryNextCandidate(userInitiatedAudio || !bgAudio.paused, srcToken);
   });
 
   /* -------------------------------------------------------------
@@ -1546,7 +1775,7 @@
     overlay.classList.add("hide");
     setTimeout(() => { overlay.style.display = "none"; }, 500);
     playBuild();
-    tryPlayAudio();
+    tryPlayAudio(false);
   }
 
   const img = new Image();
