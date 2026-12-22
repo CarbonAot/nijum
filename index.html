@@ -383,6 +383,98 @@
     max-width: 300px;
     line-height: 1.5;
   }
+
+  .intro-card {
+    width: min(92vw, 370px);
+    padding: 26px 22px 22px;
+    border-radius: 24px;
+    background: linear-gradient(165deg, rgba(28, 17, 34, 0.96), rgba(11, 8, 15, 0.96));
+    border: 1px solid rgba(255, 138, 182, 0.34);
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+  .intro-card::before {
+    content: "";
+    position: absolute;
+    inset: -40% -20% auto -20%;
+    height: 150px;
+    background: radial-gradient(circle, rgba(255, 122, 168, 0.24), transparent 70%);
+    pointer-events: none;
+  }
+  .intro-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ffadc9;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 138, 182, 0.32);
+    background: rgba(255, 122, 168, 0.1);
+  }
+  .intro-title {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(24px, 6.8vw, 31px);
+    line-height: 1.15;
+    color: #fff6fa;
+  }
+  .intro-copy {
+    font-size: 13.5px;
+    line-height: 1.62;
+    color: rgba(244, 237, 242, 0.84);
+    max-width: 31ch;
+  }
+  .intro-copy strong {
+    color: #ffd0e2;
+    font-weight: 600;
+  }
+  .intro-pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .intro-pill {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    color: rgba(255, 224, 236, 0.88);
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .ready-btn {
+    margin-top: 6px;
+    width: 100%;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 166, 200, 0.65);
+    background: linear-gradient(135deg, #ff7aa8, #d94b82);
+    color: #fff9fb;
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 10px 28px rgba(255, 102, 160, 0.34);
+    transition: transform 0.18s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+  }
+  .ready-btn:active {
+    transform: scale(0.97);
+  }
+  .ready-btn:disabled {
+    opacity: 0.72;
+    cursor: wait;
+  }
 </style>
 </head>
 <body>
@@ -441,9 +533,21 @@
 </footer>
 
 <div class="overlay-msg" id="overlay">
-  <div class="loader-ring" id="loaderRing"></div>
-  <div class="overlay-title" id="overlayTitle">Weaving 92 languages for Nijum…</div>
-  <div class="overlay-sub" id="overlaySub">Loading photo.jpg</div>
+  <div class="intro-card" id="introCard">
+    <div class="intro-badge">for nijum · a quiet keepsake</div>
+    <div class="intro-title">92 languages, one face.</div>
+    <p class="intro-copy" id="introCopy">
+      Woven from <strong>92 languages</strong> and <strong id="introWordCount">thousands of words</strong> — every line shaped into you.
+    </p>
+    <div class="intro-pills">
+      <span class="intro-pill" id="introPillLangs">92 languages</span>
+      <span class="intro-pill" id="introPillWords">words loading…</span>
+      <span class="intro-pill">♪ soundtrack on</span>
+    </div>
+    <div class="loader-ring" id="loaderRing"></div>
+    <div class="overlay-sub" id="overlaySub">Preparing your portrait &amp; music…</div>
+    <button type="button" class="ready-btn" id="btnReady" disabled>Ready</button>
+  </div>
 </div>
 
 <script>
@@ -590,8 +694,10 @@
   const toastText = document.getElementById("toastText");
   const overlay = document.getElementById("overlay");
   const loaderRing = document.getElementById("loaderRing");
-  const overlayTitle = document.getElementById("overlayTitle");
   const overlaySub = document.getElementById("overlaySub");
+  const introWordCount = document.getElementById("introWordCount");
+  const introPillWords = document.getElementById("introPillWords");
+  const btnReady = document.getElementById("btnReady");
 
   const btnBuild = document.getElementById("btnBuild");
   const btnAuto = document.getElementById("btnAuto");
@@ -939,6 +1045,8 @@
     updateHeroZoom();
 
     statsLine.textContent = `words ${totalWords.toLocaleString()} · langs ${LANGUAGES.length}`;
+    if (introWordCount) introWordCount.textContent = `${totalWords.toLocaleString()} words`;
+    if (introPillWords) introPillWords.textContent = `${totalWords.toLocaleString()} words`;
   }
 
   /* -------------------------------------------------------------
@@ -1727,10 +1835,10 @@
     spot.y = fitCenterY * 0.94;
     ready = true;
 
-    overlay.classList.add("hide");
-    setTimeout(() => { overlay.style.display = "none"; }, 500);
-    playBuild();
-    keepAudioPlaying(false);
+    loaderRing.style.display = "none";
+    overlaySub.textContent = "Sound & portrait ready · tap when you are";
+    btnReady.disabled = false;
+    btnReady.textContent = "Enter · Ready";
   }
 
   const img = new Image();
@@ -1739,14 +1847,24 @@
       initWithImage(img);
     } catch (err) {
       loaderRing.style.display = "none";
-      overlayTitle.textContent = "Could not render portrait";
+      overlaySub.textContent = "Could not render portrait — try resizing photo.jpg under 1200px.";
       overlaySub.textContent = err.message || "Please try resizing photo.jpg under 1200px.";
     }
   };
+  btnReady.addEventListener("click", () => {
+    if (btnReady.disabled) return;
+    btnReady.disabled = true;
+    keepAudioPlaying(true);
+    overlay.classList.add("hide");
+    setTimeout(() => { overlay.style.display = "none"; }, 480);
+    playBuild();
+  });
+
   img.onerror = () => {
     loaderRing.style.display = "none";
-    overlayTitle.textContent = "photo.jpg not found";
-    overlaySub.textContent = "Keep photo.jpg (exact lowercase) in the same folder as index.html and refresh.";
+    overlaySub.textContent = "photo.jpg not found — keep photo.jpg beside index.html and refresh.";
+    btnReady.disabled = true;
+    btnReady.textContent = "photo.jpg missing";
   };
   img.src = PHOTO_SRC;
 })();
