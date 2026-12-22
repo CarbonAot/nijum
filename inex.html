@@ -1,0 +1,2428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#060408" />
+<title>LOVE_LETTER · Nijum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500;1,600&family=Hind+Siliguri:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<style>
+  :root {
+    --bg: #060408;
+    --ink: #f4edf2;
+    --muted: rgba(244, 237, 242, 0.58);
+    --dim: rgba(244, 237, 242, 0.36);
+    --rose: #ff7aa8;
+    --rose-bright: #ffb8d2;
+    --rose-soft: rgba(255, 122, 168, 0.18);
+    --rose-border: rgba(255, 122, 168, 0.58);
+    --glass: rgba(14, 10, 18, 0.88);
+    --glass-heavy: rgba(12, 8, 16, 0.94);
+    --line: rgba(255, 255, 255, 0.13);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+    --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+    --sans: "Hind Siliguri", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --beat: 0;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  input, textarea {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    position: fixed;
+    inset: 0;
+  }
+
+  .stage-bg {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(
+        calc(64% + var(--beat) * 10%) calc(46% + var(--beat) * 8%) at 50% 46%,
+        rgba(148, 42, 86, calc(0.16 + var(--beat) * 0.14)),
+        rgba(6, 4, 8, 0) 74%
+      ),
+      radial-gradient(90% 70% at 50% 100%, rgba(72, 22, 48, 0.22), rgba(6, 4, 8, 0) 65%),
+      var(--bg);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .vignette {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% 48%, rgba(6, 4, 8, 0) 46%, rgba(4, 2, 6, 0.68) 100%);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .grain-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    opacity: 0.048;
+    mix-blend-mode: screen;
+    background-repeat: repeat;
+    background-size: 128px 128px;
+    transition: opacity 0.35s ease;
+  }
+  .grain-layer.off { opacity: 0; }
+
+  canvas#fxCanvas, canvas#view, canvas#uiFxCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  canvas#fxCanvas { z-index: 1; pointer-events: none; }
+  canvas#view { z-index: 2; touch-action: none; cursor: grab; }
+  canvas#view:active { cursor: grabbing; }
+  canvas#uiFxCanvas { z-index: 3; pointer-events: none; }
+
+  .bracket {
+    position: fixed;
+    width: 18px;
+    height: 18px;
+    border-color: rgba(244, 237, 242, calc(0.30 + var(--beat) * 0.22));
+    border-style: solid;
+    pointer-events: none;
+    z-index: 6;
+    transition: opacity 0.45s ease;
+  }
+  .bracket.tl { top: max(10px, env(safe-area-inset-top)); left: 10px; border-width: 1.5px 0 0 1.5px; }
+  .bracket.tr { top: max(10px, env(safe-area-inset-top)); right: 10px; border-width: 1.5px 1.5px 0 0; }
+  .bracket.bl { bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; border-width: 0 0 1.5px 1.5px; }
+  .bracket.br { bottom: max(10px, env(safe-area-inset-bottom)); right: 10px; border-width: 0 1.5px 1.5px 0; }
+
+  .hud-chrome { transition: opacity 0.45s ease, transform 0.45s ease; }
+  body.cinema-mode .top-hud { opacity: 0; transform: translateY(-14px); pointer-events: none; }
+  body.cinema-mode .bottom-dock { opacity: 0; transform: translateY(18px); pointer-events: none; }
+  body.cinema-mode .bracket { opacity: 0.16; }
+  body.cinema-mode .lang-toast { opacity: 0 !important; }
+
+  .cinema-exit {
+    position: fixed;
+    bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    z-index: 12;
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 122, 168, 0.44);
+    background: rgba(14, 10, 18, 0.76);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: rgba(255, 226, 238, 0.92);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.36s ease, transform 0.36s ease;
+    cursor: pointer;
+  }
+  body.cinema-mode .cinema-exit.visible { opacity: 1; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+  body.cinema-mode .cinema-exit.subtle { opacity: 0.38; transform: translateX(-50%) translateY(0); pointer-events: auto; }
+
+  /* TOP HUD */
+  .top-hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 5;
+    padding: max(15px, calc(env(safe-area-inset-top) + 8px)) 16px 24px;
+    background: linear-gradient(to bottom, rgba(6, 4, 8, 0.96) 0%, rgba(6, 4, 8, 0.78) 60%, rgba(6, 4, 8, 0) 100%);
+    pointer-events: none;
+  }
+  .hud-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    line-height: 1.45;
+  }
+  .hud-left { pointer-events: auto; min-width: 0; }
+  .hud-left strong { color: var(--ink); font-weight: 600; white-space: nowrap; }
+  .hud-left .sub { color: var(--muted); display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+
+  .lang-link {
+    background: none; border: none;
+    color: rgba(255, 190, 214, 0.88);
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.05em;
+    text-decoration: underline; text-decoration-color: rgba(255, 122, 168, 0.45); text-underline-offset: 2px;
+    cursor: pointer; padding: 0; touch-action: manipulation;
+  }
+
+  .hud-right { text-align: right; pointer-events: auto; flex-shrink: 0; }
+  .status-line {
+    display: inline-flex; align-items: center; gap: 5px;
+    color: rgba(255, 198, 218, 0.94); font-weight: 600; font-size: 9.8px;
+  }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--rose);
+    box-shadow: 0 0 calc(6px + var(--beat) * 10px) var(--rose);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.95; }
+    50% { transform: scale(0.72); opacity: 0.42; }
+  }
+
+  .chip-row {
+    display: inline-flex; align-items: center; justify-content: flex-end;
+    gap: 4px; margin-top: 3px; flex-wrap: nowrap;
+  }
+  .mode-chip {
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    height: 22px; padding: 0 7px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(18, 12, 22, 0.88);
+    color: var(--muted);
+    font-family: var(--mono); font-size: 9.2px; letter-spacing: 0.03em;
+    cursor: pointer; white-space: nowrap; touch-action: manipulation;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  }
+  .mode-chip.sound-on { border-color: var(--rose-border); background: var(--rose-soft); color: #ffdce9; }
+  .mode-chip.sound-err { opacity: 0.52; }
+  .mode-chip.icon-chip { width: 23px; padding: 0; font-size: 11px; position: relative; }
+  .mode-chip.has-dot::after {
+    content: ""; position: absolute; top: 2px; right: 2px;
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--rose); box-shadow: 0 0 6px var(--rose);
+  }
+  .mode-chip:active { transform: scale(0.93); border-color: var(--rose-border); color: var(--ink); }
+
+  .eq-bars { display: inline-flex; align-items: flex-end; gap: 1.5px; height: 9px; width: 10px; }
+  .eq-bars i {
+    display: block; width: 1.7px; height: 100%; border-radius: 1px;
+    background: currentColor; transform-origin: bottom center;
+    transform: scaleY(0.28); transition: transform 0.08s linear;
+  }
+
+  .poetic-line {
+    margin-top: 9px; text-align: center;
+    font-family: var(--serif); font-style: italic; font-weight: 500;
+    font-size: clamp(18px, 4.9vw, 25px); letter-spacing: 0.015em;
+    color: rgba(255, 246, 250, 0.96);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.88);
+    transition: opacity 0.36s ease, transform 0.36s ease;
+    min-height: 1.3em;
+  }
+  .poetic-line.fade { opacity: 0; transform: translateY(-4px); }
+
+  /* TOAST */
+  .lang-toast {
+    position: fixed; left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 132px);
+    transform: translate(-50%, 10px);
+    max-width: calc(100vw - 24px);
+    padding: 8px 15px 9px;
+    border-radius: 18px;
+    background: rgba(16, 11, 20, 0.94);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 122, 168, 0.48);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 122, 168, 0.14);
+    color: var(--ink); text-align: center;
+    opacity: 0; pointer-events: none; z-index: 8;
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+  .lang-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .lang-toast .t-top {
+    font-family: var(--mono); font-size: 9px; letter-spacing: 0.09em;
+    color: #ff9ec0; text-transform: uppercase; margin-bottom: 2px;
+  }
+  .lang-toast .t-main { font-size: 13.5px; font-weight: 500; line-height: 1.35; color: #fff6fa; }
+  .lang-toast .t-rom {
+    font-family: var(--serif); font-style: italic; font-size: 13px;
+    color: rgba(244, 237, 242, 0.72); margin-top: 1px;
+  }
+
+  /* BOTTOM DOCK */
+  .bottom-dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+    padding: 24px 12px max(14px, calc(env(safe-area-inset-bottom) + 8px));
+    background: linear-gradient(to top, rgba(6, 4, 8, 0.98) 0%, rgba(6, 4, 8, 0.90) 64%, rgba(6, 4, 8, 0) 100%);
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+  }
+  .tour-progress {
+    width: 100%; max-width: 420px; height: 1.5px;
+    background: rgba(255, 255, 255, 0.08); border-radius: 2px;
+    overflow: hidden; opacity: 0; transition: opacity 0.3s ease;
+  }
+  .tour-progress.active { opacity: 1; }
+  .tour-progress-fill {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, rgba(255, 122, 168, 0.4), #ff9ec0, #ffe6f0);
+    box-shadow: 0 0 8px rgba(255, 122, 168, 0.7);
+    transition: width 0.12s linear;
+  }
+  .hint-line {
+    font-family: var(--mono); font-size: 9.2px; letter-spacing: 0.08em;
+    color: rgba(244, 237, 242, 0.50); text-align: center;
+  }
+  .chapter-bar {
+    width: 100%; max-width: 440px;
+    display: flex; justify-content: space-between; align-items: center; gap: 2px; padding: 0 4px;
+  }
+  .chapter-btn {
+    background: none; border: none; color: rgba(244, 237, 242, 0.48);
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.10em;
+    padding: 5px 4px; border-bottom: 1.5px solid transparent;
+    cursor: pointer; touch-action: manipulation;
+    transition: color 0.25s ease, border-color 0.25s ease;
+  }
+  .chapter-btn.active { color: #ffffff; border-bottom-color: var(--rose); }
+  .chapter-btn:active { color: #ffd0e2; }
+
+  .pill-dock {
+    width: 100%; max-width: 430px;
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
+    padding: 5px 6px; border-radius: 999px;
+    background: var(--glass);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--line);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  }
+  .ctrl-btn {
+    flex: 1 1 auto; height: 33px; border-radius: 999px;
+    border: 1px solid transparent; background: transparent;
+    color: rgba(244, 237, 242, 0.86);
+    font-family: var(--sans); font-size: 11px; font-weight: 500;
+    padding: 0 6px; display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+    cursor: pointer; white-space: nowrap; touch-action: manipulation;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  }
+  .ctrl-btn.active { background: var(--rose-soft); border-color: var(--rose-border); color: #ffd7e6; }
+  .ctrl-btn.pan-active { background: rgba(255, 179, 92, 0.18); border-color: rgba(255, 179, 92, 0.58); color: #ffdca8; }
+  .ctrl-btn:active { transform: scale(0.94); }
+
+  .zoom-btn {
+    flex: 0 0 30px; width: 30px; height: 30px; border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(255, 255, 255, 0.05);
+    color: var(--ink); font-size: 15px; line-height: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; touch-action: manipulation;
+  }
+  .zoom-btn:active { background: rgba(255, 255, 255, 0.16); }
+
+  /* OPENING COVER */
+  .overlay-msg {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    background: radial-gradient(circle at 50% 45%, rgba(28, 12, 24, 0.80), rgba(6, 4, 8, 0.95) 72%);
+    padding: 26px; text-align: center;
+    transition: opacity 0.6s ease, backdrop-filter 0.6s ease;
+  }
+  .overlay-msg.ready {
+    cursor: pointer;
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    background: radial-gradient(circle at 50% 45%, rgba(22, 10, 20, 0.64), rgba(6, 4, 8, 0.86) 76%);
+  }
+  .overlay-msg.hide { opacity: 0; pointer-events: none; }
+  .overlay-meta {
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.22em;
+    color: rgba(255, 174, 206, 0.78); text-transform: uppercase;
+  }
+  .overlay-preview {
+    font-size: 14px; color: rgba(255, 232, 242, 0.88);
+    min-height: 22px; letter-spacing: 0.02em; transition: opacity 0.42s ease;
+  }
+  .overlay-preview.fade { opacity: 0; }
+  .loader-ring {
+    width: 30px; height: 30px; border-radius: 50%;
+    border: 2px solid rgba(255, 122, 168, 0.22); border-top-color: var(--rose);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .overlay-title {
+    font-family: var(--serif); font-style: italic;
+    font-size: clamp(25px, 6.4vw, 34px); line-height: 1.22; color: var(--ink);
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8); max-width: 360px;
+  }
+  .overlay-sub { font-family: var(--mono); font-size: 10.5px; color: var(--muted); max-width: 310px; line-height: 1.55; }
+  .enter-btn {
+    position: relative; margin-top: 12px; padding: 12px 32px; border-radius: 999px;
+    border: 1px solid var(--rose-border); background: rgba(255, 122, 168, 0.20);
+    color: #ffe6f0; font-family: var(--mono); font-size: 11px; letter-spacing: 0.16em;
+    text-transform: uppercase; cursor: pointer; touch-action: manipulation;
+    box-shadow: 0 0 32px rgba(255, 122, 168, 0.28);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  .enter-btn::before {
+    content: ""; position: absolute; inset: -6px; border-radius: 999px;
+    border: 1px solid rgba(255, 122, 168, 0.34);
+    animation: auraRing 2.2s ease-out infinite; pointer-events: none;
+  }
+  @keyframes auraRing {
+    0% { transform: scale(0.96); opacity: 0.85; }
+    100% { transform: scale(1.18); opacity: 0; }
+  }
+  .enter-btn:active { transform: scale(0.95); background: rgba(255, 122, 168, 0.34); }
+  .fallback-btn {
+    margin-top: 10px; padding: 9px 20px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.08);
+    color: var(--ink); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; cursor: pointer;
+  }
+
+  /* MODAL SHEETS */
+  .sheet-backdrop {
+    position: fixed; inset: 0; z-index: 20;
+    background: rgba(4, 2, 6, 0.64);
+    backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    opacity: 0; pointer-events: none; transition: opacity 0.28s ease;
+    display: flex; align-items: flex-end; justify-content: center; padding: 12px;
+  }
+  .sheet-backdrop.center { align-items: center; }
+  .sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+  .sheet-panel {
+    width: 100%; max-width: 440px; max-height: 82dvh; overflow-y: auto;
+    border-radius: 24px; background: var(--glass-heavy);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), 0 0 40px rgba(255, 122, 168, 0.08);
+    padding: 18px 18px max(20px, env(safe-area-inset-bottom));
+    transform: translateY(24px) scale(0.98);
+    transition: transform 0.30s cubic-bezier(0.22, 1, 0.36, 1);
+    color: var(--ink);
+  }
+  .sheet-backdrop.open .sheet-panel { transform: translateY(0) scale(1); }
+  .sheet-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .sheet-title { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--rose-bright); }
+  .sheet-close {
+    width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06);
+    color: var(--ink); font-size: 15px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+
+  .studio-group { margin-bottom: 14px; }
+  .studio-label {
+    font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 7px;
+    display: flex; justify-content: space-between;
+  }
+  .chip-grid { display: flex; flex-wrap: wrap; gap: 6px; }
+  .opt-chip {
+    flex: 1 1 auto; min-width: 72px; padding: 8px 10px; border-radius: 12px;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04);
+    color: rgba(244, 237, 242, 0.84); font-family: var(--mono); font-size: 10px;
+    letter-spacing: 0.04em; cursor: pointer; text-align: center; transition: all 0.2s ease;
+  }
+  .opt-chip.active { background: var(--rose-soft); border-color: var(--rose-border); color: #ffe2ee; }
+  .slider-row { display: flex; align-items: center; gap: 10px; }
+  .slider-row input[type="range"] { flex: 1; accent-color: var(--rose); height: 4px; cursor: pointer; }
+
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .action-btn {
+    padding: 10px 12px; border-radius: 14px;
+    border: 1px solid rgba(255, 122, 168, 0.36); background: rgba(255, 122, 168, 0.10);
+    color: #ffe3ee; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.04em;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+  .action-btn.neutral { border-color: var(--line); background: rgba(255, 255, 255, 0.05); color: var(--ink); }
+  .action-btn:active { transform: scale(0.96); }
+
+  .lang-search {
+    width: 100%; padding: 10px 14px; border-radius: 12px;
+    border: 1px solid rgba(255, 122, 168, 0.34); background: rgba(255, 255, 255, 0.05);
+    color: var(--ink); font-family: var(--sans); font-size: 13.5px; outline: none; margin-bottom: 10px;
+  }
+  .lang-search::placeholder { color: var(--dim); }
+  .lang-list { display: flex; flex-direction: column; gap: 6px; max-height: 56dvh; overflow-y: auto; padding-right: 2px; }
+  .lang-item {
+    display: flex; flex-direction: column; gap: 2px; text-align: left;
+    padding: 9px 12px; border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.07); background: rgba(255, 255, 255, 0.03);
+    color: var(--ink); cursor: pointer; transition: background 0.18s ease, border-color 0.18s ease;
+  }
+  .lang-item:hover, .lang-item:active { background: rgba(255, 122, 168, 0.14); border-color: rgba(255, 122, 168, 0.46); }
+  .lang-item .li-head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.07em; color: #ff9ec0; }
+  .lang-item .li-phrase { font-size: 14px; color: #fff6fa; }
+  .lang-item .li-rom { font-family: var(--serif); font-style: italic; font-size: 12.5px; color: var(--muted); }
+
+  .letter-card {
+    background: radial-gradient(circle at 50% 0%, rgba(255, 122, 168, 0.12), rgba(14, 10, 18, 0) 60%), var(--glass-heavy);
+    border: 1px solid rgba(255, 122, 168, 0.34); text-align: center;
+  }
+  .wax-seal-stage { padding: 24px 10px 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .wax-btn {
+    width: 74px; height: 74px; border-radius: 50%;
+    border: 1.5px solid rgba(255, 182, 208, 0.65);
+    background: radial-gradient(circle at 35% 32%, #d94b7d, #7f1e44 75%);
+    color: #ffeaf2; font-size: 26px;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    box-shadow: 0 8px 28px rgba(255, 92, 148, 0.42), inset 0 2px 6px rgba(255, 255, 255, 0.25);
+    animation: pulseSeal 2.4s ease-in-out infinite; transition: transform 0.2s ease;
+  }
+  @keyframes pulseSeal { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  .wax-btn:active { transform: scale(0.92); }
+  .letter-body { display: none; text-align: left; padding: 6px 4px 2px; }
+  .letter-body.open { display: block; }
+  .letter-heading { font-family: var(--serif); font-style: italic; font-size: 25px; color: #ffe6f0; margin-bottom: 12px; text-align: center; }
+  .letter-para {
+    font-family: var(--serif); font-size: 18px; line-height: 1.58;
+    color: rgba(248, 240, 245, 0.90); margin-bottom: 12px;
+    opacity: 0; transform: translateY(8px); transition: opacity 0.65s ease, transform 0.65s ease;
+  }
+  .letter-para.in { opacity: 1; transform: translateY(0); }
+  .letter-sign { font-family: var(--serif); font-style: italic; font-size: 20px; color: #ff9ec0; text-align: right; margin-top: 14px; opacity: 0; transition: opacity 0.8s ease; }
+  .letter-sign.in { opacity: 1; }
+
+  .snap-img {
+    width: 100%; max-height: 55dvh; object-fit: contain;
+    border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.14);
+    margin-bottom: 12px; background: #060408;
+  }
+  .snap-note { font-family: var(--mono); font-size: 9.5px; color: var(--muted); text-align: center; margin-top: 8px; }
+  .hidden { display: none !important; }
+
+  @media (max-width: 390px) {
+    .top-hud { padding-left: 13px; padding-right: 13px; }
+    .hud-row { font-size: 9.3px; gap: 5px; }
+    .mode-chip { padding: 0 6px; font-size: 8.8px; height: 21px; }
+    .mode-chip.icon-chip { width: 22px; }
+    .ctrl-btn { font-size: 10.3px; padding: 0 4px; }
+    .chapter-btn { font-size: 9.4px; letter-spacing: 0.08em; }
+  }
+</style>
+</head>
+<body>
+
+<div class="stage-bg"></div>
+<canvas id="fxCanvas"></canvas>
+<canvas id="view"></canvas>
+<canvas id="uiFxCanvas"></canvas>
+<div class="vignette"></div>
+<div class="grain-layer" id="grainLayer"></div>
+<audio id="bgAudio" preload="auto"></audio>
+
+<div class="bracket tl"></div>
+<div class="bracket tr"></div>
+<div class="bracket bl"></div>
+<div class="bracket br"></div>
+
+<header class="top-hud hud-chrome" id="topHud">
+  <div class="hud-row">
+    <div class="hud-left">
+      <div><strong>LOVE_LETTER</strong> · Nijum</div>
+      <div class="sub">
+        <span id="statsLine">words —</span> ·
+        <button class="lang-link" id="openLangsLink" type="button">92 langs</button>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="status-line">
+        <span class="dot"></span>
+        <span id="timerLabel">00:00</span> · <span id="statusLabel">READY</span>
+      </div>
+      <div class="chip-row">
+        <button class="mode-chip" id="audioChip" title="Toggle music" aria-label="Toggle music">
+          <span class="eq-bars" id="eqBars"><i></i><i></i><i></i><i></i></span>
+          <span id="audioChipLabel">off</span>
+        </button>
+        <button class="mode-chip" id="modeChip" title="Switch color look">1.0× · spot</button>
+        <button class="mode-chip icon-chip has-dot" id="btnLetter" title="Read letter" aria-label="Read secret letter">♡</button>
+        <button class="mode-chip icon-chip" id="btnStudio" title="Studio controls" aria-label="Open studio panel">⋯</button>
+      </div>
+    </div>
+  </div>
+  <div class="poetic-line" id="poeticLine">...till the letter became you, Nijum.</div>
+</header>
+
+<div class="lang-toast" id="langToast">
+  <div class="t-top" id="toastLang">বাংলা · BENGALI · #01/92</div>
+  <div class="t-main" id="toastText">আমি তোমাকে ভালোবাসি, নিজুম</div>
+  <div class="t-rom" id="toastRom">Ami tomake bhalobashi, Nijum</div>
+</div>
+
+<footer class="bottom-dock hud-chrome" id="bottomDock">
+  <div class="tour-progress" id="tourProgress"><div class="tour-progress-fill" id="tourFill"></div></div>
+  <div class="hint-line" id="hintLine">slide for color glow · pinch or double-tap to zoom</div>
+  <nav class="chapter-bar" aria-label="Focus presets">
+    <button class="chapter-btn" data-preset="word">WORD</button>
+    <button class="chapter-btn active" data-preset="portrait">PORTRAIT</button>
+    <button class="chapter-btn" data-preset="eye">EYE</button>
+    <button class="chapter-btn" data-preset="lips">LIPS</button>
+    <button class="chapter-btn" data-preset="cheek">CHEEK</button>
+    <button class="chapter-btn" data-preset="hair">HAIR</button>
+  </nav>
+  <div class="pill-dock">
+    <button class="ctrl-btn" id="btnBuild">↺ Build</button>
+    <button class="ctrl-btn" id="btnAuto">▶ Auto</button>
+    <button class="ctrl-btn active" id="btnSpot">✦ Spot</button>
+    <button class="ctrl-btn" id="btnTouch">Touch</button>
+    <button class="zoom-btn" id="btnZoomOut" aria-label="Zoom out">−</button>
+    <button class="zoom-btn" id="btnZoomIn" aria-label="Zoom in">+</button>
+  </div>
+</footer>
+
+<button class="cinema-exit" id="btnExitCinema" type="button">Tap to show HUD</button>
+
+<!-- OPENING COVER -->
+<div class="overlay-msg" id="overlay">
+  <div class="overlay-meta" id="overlayMeta">92 LANGUAGES · 1 NAME · NIJUM</div>
+  <div class="loader-ring" id="loaderRing"></div>
+  <div class="overlay-preview hidden" id="overlayPreview">আমি তোমাকে ভালোবাসি, নিজুম</div>
+  <div class="overlay-title" id="overlayTitle">Weaving 92 languages for Nijum…</div>
+  <div class="overlay-sub" id="overlaySub">Loading photo.jpg</div>
+  <button class="enter-btn hidden" id="btnEnter" type="button">Tap to Open · ♪</button>
+  <button class="fallback-btn hidden" id="btnPickPhoto" type="button">Pick photo from device</button>
+  <input type="file" id="photoFileInput" accept="image/*" class="hidden" />
+  <input type="file" id="audioFileInput" accept="audio/*" class="hidden" />
+</div>
+
+<!-- STUDIO DRAWER -->
+<div class="sheet-backdrop" id="studioModal">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <div class="sheet-title">Studio · Controls</div>
+      <button class="sheet-close" data-close="studioModal" aria-label="Close">×</button>
+    </div>
+    <div class="studio-group">
+      <div class="studio-label"><span>Color Look</span><span id="lookLabel">spot</span></div>
+      <div class="chip-grid" id="lookChips">
+        <button class="opt-chip active" data-look="spot">B&amp;W+Spot</button>
+        <button class="opt-chip" data-look="color">Color</button>
+        <button class="opt-chip" data-look="bw">B&amp;W</button>
+        <button class="opt-chip" data-look="rose">Noir Rose</button>
+        <button class="opt-chip" data-look="sepia">Sepia</button>
+      </div>
+    </div>
+    <div class="studio-group">
+      <div class="studio-label"><span>Spotlight Optics</span><span id="spotStyleLabel">reveal</span></div>
+      <div class="chip-grid" id="spotStyleChips">
+        <button class="opt-chip active" data-sstyle="circle">Color Glow</button>
+        <button class="opt-chip" data-sstyle="heart">Heart Glow</button>
+        <button class="opt-chip" data-sstyle="lens">Loupe ×1.48</button>
+      </div>
+    </div>
+    <div class="studio-group">
+      <div class="studio-label"><span>Spotlight Size</span><span id="spotSizeVal">100%</span></div>
+      <div class="slider-row">
+        <input type="range" id="spotSizeSlider" min="60" max="155" value="100" />
+      </div>
+    </div>
+    <div class="studio-group">
+      <div class="studio-label"><span>Atmosphere</span></div>
+      <div class="chip-grid">
+        <button class="opt-chip active" id="togDust">✦ Stardust</button>
+        <button class="opt-chip active" id="togGrain">▤ Grain</button>
+        <button class="opt-chip active" id="togBeat">◉ Beat Glow</button>
+      </div>
+    </div>
+    <div class="studio-group">
+      <div class="studio-label"><span>Music · song.mp3</span><span id="volVal">72%</span></div>
+      <div class="slider-row">
+        <button class="opt-chip" id="studioAudioToggle" style="flex:0 0 76px;">Play</button>
+        <input type="range" id="volSlider" min="0" max="100" value="72" />
+        <button class="opt-chip" id="studioAudioRestart" style="flex:0 0 46px;" title="Restart song">↺</button>
+      </div>
+      <button class="opt-chip hidden" id="btnPickAudio" style="margin-top:8px;width:100%;">Load local MP3 file</button>
+    </div>
+    <div class="action-row">
+      <button class="action-btn" id="actLangs">⌕ 92 Languages</button>
+      <button class="action-btn" id="actLetter">♡ Read Letter</button>
+      <button class="action-btn neutral" id="actSaveCard">↓ Save Wallpaper</button>
+      <button class="action-btn neutral" id="actCinema">◎ Cinema Mode</button>
+    </div>
+  </div>
+</div>
+
+<!-- 92-LANGUAGE ATLAS MODAL -->
+<div class="sheet-backdrop" id="langModal">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <div class="sheet-title">92 Languages · Fly to Phrase</div>
+      <button class="sheet-close" data-close="langModal" aria-label="Close">×</button>
+    </div>
+    <input class="lang-search" id="langSearch" type="search" placeholder="Search language (e.g. Bengali, Korean, Arabic)…" autocomplete="off" />
+    <div class="lang-list" id="langList"></div>
+  </div>
+</div>
+
+<!-- SECRET LOVE LETTER ENVELOPE -->
+<div class="sheet-backdrop center" id="letterModal">
+  <div class="sheet-panel letter-card">
+    <div class="sheet-head">
+      <div class="sheet-title">Private Note · Nijum</div>
+      <button class="sheet-close" data-close="letterModal" aria-label="Close">×</button>
+    </div>
+    <div class="wax-seal-stage" id="waxStage">
+      <div class="overlay-meta">SEALED FOR NIJUM</div>
+      <button class="wax-btn" id="btnBreakSeal" type="button" aria-label="Open sealed letter">♥</button>
+      <div class="overlay-sub">Tap the wax seal to unfold the note</div>
+    </div>
+    <div class="letter-body" id="letterBody"></div>
+  </div>
+</div>
+
+<!-- WALLPAPER SNAPSHOT PREVIEW -->
+<div class="sheet-backdrop center" id="snapModal">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <div class="sheet-title">9:16 Wallpaper Ready</div>
+      <button class="sheet-close" data-close="snapModal" aria-label="Close">×</button>
+    </div>
+    <img id="snapPreviewImg" class="snap-img" alt="Portrait wallpaper preview" />
+    <div class="action-row">
+      <button class="action-btn" id="btnSnapDownload">↓ Download PNG</button>
+      <button class="action-btn neutral" id="btnSnapShare">↗ Share</button>
+    </div>
+    <div class="snap-note">If in-app browser blocks download, long-press the image above to save.</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* -------------------------------------------------------------
+     CONFIG — easy to customize right here at the top
+  ------------------------------------------------------------- */
+  const PHOTO_SRC = "photo.jpg";
+  const AUDIO_SRC = "song.mp3";           // Exact lowercase MP3 filename in same folder ("" to disable)
+  const AUDIO_START = 0;                  // First-play start offset in seconds (e.g., 18.5)
+  const AUDIO_VOLUME = 0.72;              // Default volume (0.0 to 1.0)
+  const AUDIO_LOOP = true;                // Loop continuously
+  const AUDIO_FADE_MS = 1800;             // Smooth fade-in duration (ms)
+  const ENABLE_AUDIO_REACTIVE = true;     // Live bass beat glow + EQ bars (safe auto-fallback)
+
+  const LETTER_TITLE = "For Nijum,";
+  const LETTER_PARAGRAPHS = [
+    "Every single pixel of this portrait is made of words — ninety-two different ways of saying the one thing that never really fits inside a single language.",
+    "Slide across it slowly, zoom in as close as you want, tap any line you find. No matter where you look, every single row leads right back to you.",
+    "You didn't just become someone I care about — you became my favorite quiet moment at the end of every loud day."
+  ];
+  const LETTER_SIGN = "always, yours ♥";
+
+  const MIN_ZOOM = 1.0;
+  const MAX_ZOOM = 28.0;
+  const WORLD_W = 1000;
+  const NUM_ROWS = 112;
+  const VECTOR_SWITCH_ZOOM = 2.0;
+  const LOW_MEM = Boolean(navigator.deviceMemory && navigator.deviceMemory <= 3);
+  const MAX_DPR = LOW_MEM ? 1.5 : 2.0;
+  const CACHE_W = LOW_MEM ? 1280 : 1600;
+
+  // Normalized coordinates (0..1) — slow cinematic glides
+  const PRESETS = {
+    portrait: { x: 0.50, y: 0.50, zoom: 1.0,  duration: 3000, line: "...till the letter became you, Nijum." },
+    word:     { x: 0.50, y: 0.45, zoom: 14.0, duration: 3800, line: "every word, a different language, all for you." },
+    eye:      { x: 0.37, y: 0.44, zoom: 4.8,  duration: 3200, line: "the eyes I get lost in every single time." },
+    lips:     { x: 0.43, y: 0.62, zoom: 5.4,  duration: 3000, line: "a smile worth ninety-two languages." },
+    cheek:    { x: 0.35, y: 0.55, zoom: 5.0,  duration: 2900, line: "soft warmth, drawn letter by letter." },
+    hair:     { x: 0.65, y: 0.24, zoom: 4.6,  duration: 3200, line: "even the little star in your hair glows for you." }
+  };
+
+  /* -------------------------------------------------------------
+     92 UNIQUE LANGUAGES — EVERY SINGLE ONE INCLUDES "NIJUM"
+     Format: [English Name, Native Name, Phrase with Nijum, Romanization]
+  ------------------------------------------------------------- */
+  const LANGUAGES = [
+    ["Bengali", "বাংলা", "আমি তোমাকে ভালোবাসি, নিজুম", "Ami tomake bhalobashi, Nijum"],
+    ["English", "English", "I love you, Nijum", ""],
+    ["Hindi", "हिन्दी", "मैं तुमसे प्यार करता हूँ, निजुम", "Main tumse pyaar karta hoon, Nijum"],
+    ["Urdu", "اردو", "میں تم سے محبت کرتا ہوں، نیجوم", "Main tum se mohabbat karta hoon, Nijum"],
+    ["Arabic", "العربية", "أحبكِ يا نيجوم", "Uhibbuki ya Nijum"],
+    ["Persian", "فارسی", "دوستت دارم، نیجوم", "Doostet daram, Nijum"],
+    ["Assamese", "অসমীয়া", "মই তোমাক ভাল পাওঁ, নিজুম", "Moi tomak bhal paon, Nijum"],
+    ["Odia", "ଓଡ଼ିଆ", "ମୁଁ ତୁମକୁ ଭଲପାଏ, ନିଜୁମ", "Mu tumaku bhalapae, Nijum"],
+    ["Marathi", "मराठी", "मी तुझ्यावर प्रेम करतो, निजुम", "Mi tujhyavar prem karto, Nijum"],
+    ["Nepali", "नेपाली", "म तिमीलाई माया गर्छु, निजुम", "Ma timilai maya garchu, Nijum"],
+    ["Punjabi", "ਪੰਜਾਬੀ", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ, ਨਿਜੁਮ", "Main tainu pyaar karda haan, Nijum"],
+    ["Gujarati", "ગુજરાતી", "હું તને પ્રેમ કરું છું, નિજુમ", "Hu tane prem karu chu, Nijum"],
+    ["Tamil", "தமிழ்", "நான் உன்னை காதலிக்கிறேன், நிஜும்", "Naan unnai kaathalikkiren, Nijum"],
+    ["Telugu", "తెలుగు", "నేను నిన్ను ప్రేమిస్తున్నాను, నిజుమ్", "Nenu ninnu premistunnanu, Nijum"],
+    ["Kannada", "ಕನ್ನಡ", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ, ನಿಜುಮ್", "Naanu ninnannu preetisuttene, Nijum"],
+    ["Malayalam", "മലയാളം", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു, നിജും", "Njan ninne snehikkunnu, Nijum"],
+    ["Sinhala", "සිංහල", "මම ඔයාට ආදරෙයි, නිජුම්", "Mama oyata adarei, Nijum"],
+    ["French", "Français", "Je t'aime, Nijum", ""],
+    ["Spanish", "Español", "Te amo, Nijum", ""],
+    ["Italian", "Italiano", "Ti amo, Nijum", ""],
+    ["Portuguese", "Português", "Eu te amo, Nijum", ""],
+    ["German", "Deutsch", "Ich liebe dich, Nijum", ""],
+    ["Dutch", "Nederlands", "Ik hou van jou, Nijum", ""],
+    ["Turkish", "Türkçe", "Seni seviyorum, Nijum", ""],
+    ["Russian", "Русский", "Я тебя люблю, Ниджум", "Ya tebya lyublyu, Nijum"],
+    ["Ukrainian", "Українська", "Я тебе кохаю, Ніджум", "Ya tebe kokhayu, Nijum"],
+    ["Belarusian", "Беларуская", "Я цябе кахаю, Ніджум", "Ya tsyabe kakhayu, Nijum"],
+    ["Polish", "Polski", "Kocham cię, Nijum", ""],
+    ["Czech", "Čeština", "Miluji tě, Nijum", ""],
+    ["Slovak", "Slovenčina", "Ľúbim ťa, Nijum", ""],
+    ["Hungarian", "Magyar", "Szeretlek, Nijum", ""],
+    ["Romanian", "Română", "Te iubesc, Nijum", ""],
+    ["Bulgarian", "Български", "Обичам те, Ниджум", "Obicham te, Nijum"],
+    ["Greek", "Ελληνικά", "Σ' αγαπώ, Νιτζούμ", "S' agapo, Nijum"],
+    ["Swedish", "Svenska", "Jag älskar dig, Nijum", ""],
+    ["Norwegian", "Norsk", "Jeg elsker deg, Nijum", ""],
+    ["Danish", "Dansk", "Jeg elsker dig, Nijum", ""],
+    ["Finnish", "Suomi", "Minä rakastan sinua, Nijum", ""],
+    ["Icelandic", "Íslenska", "Ég elska þig, Nijum", ""],
+    ["Irish", "Gaeilge", "Tá grá agam duit, Nijum", ""],
+    ["Welsh", "Cymraeg", "Rwy'n dy garu di, Nijum", ""],
+    ["Scottish Gaelic", "Gàidhlig", "Tha gaol agam ort, Nijum", ""],
+    ["Catalan", "Català", "T'estimo, Nijum", ""],
+    ["Basque", "Euskara", "Maite zaitut, Nijum", ""],
+    ["Galician", "Galego", "Quérote, Nijum", ""],
+    ["Croatian", "Hrvatski", "Volim te, Nijum", ""],
+    ["Serbian", "Српски", "Волим те, Ниџум", "Volim te, Nijum"],
+    ["Afrikaans", "Afrikaans", "Ek het jou lief, Nijum", ""],
+    ["Slovenian", "Slovenščina", "Ljubim te, Nijum", ""],
+    ["Macedonian", "Македонски", "Те сакам, Ниџум", "Te sakam, Nijum"],
+    ["Albanian", "Shqip", "Të dua, Nijum", ""],
+    ["Lithuanian", "Lietuvių", "Aš tave myliu, Nijum", ""],
+    ["Latvian", "Latviešu", "Es tevi mīlu, Nijum", ""],
+    ["Estonian", "Eesti", "Ma armastan sind, Nijum", ""],
+    ["Maltese", "Malti", "Inħobbok, Nijum", ""],
+    ["Luxembourgish", "Lëtzebuergesch", "Ech hunn dech gär, Nijum", ""],
+    ["Frisian", "Frysk", "Ik hâld fan dy, Nijum", ""],
+    ["Corsican", "Corsu", "Ti tengu caru, Nijum", ""],
+    ["Esperanto", "Esperanto", "Mi amas vin, Nijum", ""],
+    ["Maori", "Māori", "Aroha ahau ki a koe, Nijum", ""],
+    ["Japanese", "日本語", "愛してる、ニジュム", "Aishiteru, Nijum"],
+    ["Korean", "한국어", "사랑해, 니줌", "Saranghae, Nijum"],
+    ["Chinese (Simplified)", "简体中文", "我爱你，尼朱姆", "Wo ai ni, Nijum"],
+    ["Chinese (Traditional)", "繁體中文", "我愛你，尼朱姆", "Wo ai ni, Nijum"],
+    ["Vietnamese", "Tiếng Việt", "Anh yêu em, Nijum", ""],
+    ["Thai", "ไทย", "ผมรักคุณ นิจูม", "Phom rak khun, Nijum"],
+    ["Lao", "ລາວ", "ຂ້ອຍຮັກເຈົ້າ, ນິຈຸມ", "Khoi hak chao, Nijum"],
+    ["Khmer", "ខ្មែរ", "ខ្ញុំស្រឡាញ់អ្នក នីជុម", "Khnhom srolanh neak, Nijum"],
+    ["Burmese", "မြန်မာ", "ချစ်တယ် နီဂျွမ်", "Chit tal, Nijum"],
+    ["Indonesian", "Bahasa Indonesia", "Aku cinta kamu, Nijum", ""],
+    ["Malay", "Bahasa Melayu", "Saya cinta padamu, Nijum", ""],
+    ["Filipino", "Filipino", "Mahal kita, Nijum", ""],
+    ["Cebuano", "Cebuano", "Gihigugma tika, Nijum", ""],
+    ["Javanese", "Basa Jawa", "Aku tresna sampeyan, Nijum", ""],
+    ["Sundanese", "Basa Sunda", "Abdi bogoh ka anjeun, Nijum", ""],
+    ["Azerbaijani", "Azərbaycan", "Mən səni sevirəm, Nijum", ""],
+    ["Uzbek", "Oʻzbek", "Men seni sevaman, Nijum", ""],
+    ["Kazakh", "Қазақша", "Мен сені жақсы көремін, Ниджум", "Men seni zhaksy koremin, Nijum"],
+    ["Mongolian", "Монгол", "Би чамд хайртай, Нижүм", "Bi chamd khairtai, Nijum"],
+    ["Georgian", "ქართული", "მიყვარხარ, ნიჯუმ", "Miqvarkhar, Nijum"],
+    ["Armenian", "Հայերեն", "Ես քեզ սիրում եմ, Նիջում", "Yes kez sirum em, Nijum"],
+    ["Kurdish", "Kurdî", "Ez ji te hez dikim, Nijum", ""],
+    ["Pashto", "پښتو", "زه تا سره مینه لرم، نیجوم", "Za ta sara meena laram, Nijum"],
+    ["Hebrew", "עברית", "אני אוהב אותך, ניג׳ום", "Ani ohev otach, Nijum"],
+    ["Swahili", "Kiswahili", "Nakupenda, Nijum", ""],
+    ["Amharic", "አማርኛ", "እወድሻለሁ, ኒጁም", "Ewedshalehu, Nijum"],
+    ["Somali", "Soomaali", "Waan ku jeclahay, Nijum", ""],
+    ["Hausa", "Hausa", "Ina son ki, Nijum", ""],
+    ["Yoruba", "Yorùbá", "Mo nífẹ̀ẹ́ rẹ, Nijum", ""],
+    ["Igbo", "Igbo", "A hụrụ m gị n'anya, Nijum", ""],
+    ["Zulu", "isiZulu", "Ngiyakuthanda, Nijum", ""],
+    ["Hawaiian", "ʻŌlelo Hawaiʻi", "Aloha au iā 'oe, Nijum", ""]
+  ];
+
+  const LOOK_ORDER = ["spot", "color", "bw", "rose", "sepia"];
+  const LOOK_SHORT = { spot: "spot", color: "color", bw: "b&w", rose: "rose", sepia: "sepia" };
+  const LOOK_BTN_TEXT = { spot: "✦ Spot", color: "◈ Color", bw: "○ B&W", rose: "☾ Rose", sepia: "◐ Sepia" };
+
+  const FONT_STACK = `"Noto Sans","Noto Sans Bengali","Hind Siliguri","Noto Sans Devanagari","Noto Sans Arabic","Noto Sans JP","Noto Sans KR","Noto Sans SC",system-ui,-apple-system,sans-serif`;
+
+  /* DOM REFS */
+  const canvas = document.getElementById("view");
+  const ctx = canvas.getContext("2d", { alpha: true });
+  const fxCanvas = document.getElementById("fxCanvas");
+  const fxCtx = fxCanvas.getContext("2d", { alpha: true });
+  const uiFxCanvas = document.getElementById("uiFxCanvas");
+  const uiFxCtx = uiFxCanvas.getContext("2d", { alpha: true });
+  const grainLayer = document.getElementById("grainLayer");
+
+  const topHud = document.getElementById("topHud");
+  const bottomDock = document.getElementById("bottomDock");
+  const statsLine = document.getElementById("statsLine");
+  const openLangsLink = document.getElementById("openLangsLink");
+  const timerLabel = document.getElementById("timerLabel");
+  const statusLabel = document.getElementById("statusLabel");
+  const bgAudio = document.getElementById("bgAudio");
+  const audioChip = document.getElementById("audioChip");
+  const audioChipLabel = document.getElementById("audioChipLabel");
+  const eqBars = Array.from(document.querySelectorAll("#eqBars i"));
+  const modeChip = document.getElementById("modeChip");
+  const btnLetter = document.getElementById("btnLetter");
+  const btnStudio = document.getElementById("btnStudio");
+  const poeticLine = document.getElementById("poeticLine");
+  const hintLine = document.getElementById("hintLine");
+  const tourProgress = document.getElementById("tourProgress");
+  const tourFill = document.getElementById("tourFill");
+  const langToast = document.getElementById("langToast");
+  const toastLang = document.getElementById("toastLang");
+  const toastText = document.getElementById("toastText");
+  const toastRom = document.getElementById("toastRom");
+
+  const overlay = document.getElementById("overlay");
+  const loaderRing = document.getElementById("loaderRing");
+  const overlayPreview = document.getElementById("overlayPreview");
+  const overlayTitle = document.getElementById("overlayTitle");
+  const overlaySub = document.getElementById("overlaySub");
+  const btnEnter = document.getElementById("btnEnter");
+  const btnPickPhoto = document.getElementById("btnPickPhoto");
+  const photoFileInput = document.getElementById("photoFileInput");
+  const audioFileInput = document.getElementById("audioFileInput");
+
+  const btnBuild = document.getElementById("btnBuild");
+  const btnAuto = document.getElementById("btnAuto");
+  const btnSpot = document.getElementById("btnSpot");
+  const btnTouch = document.getElementById("btnTouch");
+  const btnZoomIn = document.getElementById("btnZoomIn");
+  const btnZoomOut = document.getElementById("btnZoomOut");
+  const btnExitCinema = document.getElementById("btnExitCinema");
+  const chapterBtns = Array.from(document.querySelectorAll(".chapter-btn"));
+
+  const studioModal = document.getElementById("studioModal");
+  const langModal = document.getElementById("langModal");
+  const letterModal = document.getElementById("letterModal");
+  const snapModal = document.getElementById("snapModal");
+
+  const lookChips = Array.from(document.querySelectorAll("#lookChips .opt-chip"));
+  const lookLabel = document.getElementById("lookLabel");
+  const spotStyleChips = Array.from(document.querySelectorAll("#spotStyleChips .opt-chip"));
+  const spotStyleLabel = document.getElementById("spotStyleLabel");
+  const spotSizeSlider = document.getElementById("spotSizeSlider");
+  const spotSizeVal = document.getElementById("spotSizeVal");
+  const togDust = document.getElementById("togDust");
+  const togGrain = document.getElementById("togGrain");
+  const togBeat = document.getElementById("togBeat");
+  const volSlider = document.getElementById("volSlider");
+  const volVal = document.getElementById("volVal");
+  const studioAudioToggle = document.getElementById("studioAudioToggle");
+  const studioAudioRestart = document.getElementById("studioAudioRestart");
+  const btnPickAudio = document.getElementById("btnPickAudio");
+  const actLangs = document.getElementById("actLangs");
+  const actLetter = document.getElementById("actLetter");
+  const actSaveCard = document.getElementById("actSaveCard");
+  const actCinema = document.getElementById("actCinema");
+
+  const langSearch = document.getElementById("langSearch");
+  const langList = document.getElementById("langList");
+  const waxStage = document.getElementById("waxStage");
+  const btnBreakSeal = document.getElementById("btnBreakSeal");
+  const letterBody = document.getElementById("letterBody");
+  const snapPreviewImg = document.getElementById("snapPreviewImg");
+  const btnSnapDownload = document.getElementById("btnSnapDownload");
+  const btnSnapShare = document.getElementById("btnSnapShare");
+
+  /* WORLD & BUFFERS */
+  let WORLD_H = 1250;
+  let ROW_H = WORLD_H / NUM_ROWS;
+  let FONT_SIZE = 9.0;
+  let rowsData = [];
+  let langFirstSeg = new Array(LANGUAGES.length).fill(null);
+  let heroBanglaSeg = null;
+  let totalWords = 0;
+
+  let bwPhoto = null, colorPhoto = null, rosePhoto = null, sepiaPhoto = null;
+  let bwTextCache = null;
+
+  const spotCanvas = document.createElement("canvas");
+  const spotCtx = spotCanvas.getContext("2d");
+  const heartMaskCache = document.createElement("canvas");
+  const heartMaskCtx = heartMaskCache.getContext("2d");
+
+  let stageW = window.innerWidth, stageH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+  let safeTop = 104, safeBottom = 128, baseScale = 0.35, fitCenterY = stageH * 0.5;
+
+  const cam = { x: WORLD_W * 0.5, y: WORLD_H * 0.5, zoom: 1.0 };
+  let visualMode = "spot";
+  let spotStyle = "circle";
+  let spotScalePct = 100;
+  let interactMode = "spot";
+
+  let dustEnabled = true, grainEnabled = true, beatEnabled = true;
+  let cinemaMode = false, cinemaHintTimer = null;
+
+  const spot = { x: stageW * 0.5, y: stageH * 0.45, baseRadius: 118, radius: 118 };
+
+  let tween = null, buildAnim = null, autoActive = false, autoIdx = 0;
+  let autoTimer = null, autoLoopCount = 0, autoChapterStart = 0, autoChapterDur = 0;
+  const autoOrder = ["portrait", "eye", "lips", "cheek", "hair", "word", "portrait"];
+  const autoWordShowcase = [0, 1, 61, 60, 4, 17, 23, 33, 18];
+  let spotDriftPhase = 0;
+
+  let selectedSeg = null;
+  const stars = [], sparkles = [], ripples = [];
+  const pointerNorm = { x: 0.5, y: 0.5 };
+
+  let ready = false, readyToEnter = false, entered = false;
+  let startTime = performance.now(), dirty = true, rafId = null;
+  let lastFrameTime = performance.now(), lastSecond = -1;
+  let toastTimer = null, previewTimer = null, coverPreviewIdx = 0;
+  let sealOpened = false, snapBlob = null, snapUrl = null, localAudioUrl = null;
+
+  let currentVolume = clamp(AUDIO_VOLUME, 0, 1);
+  let audioEnabled = Boolean(AUDIO_SRC), audioMissing = false, appliedAudioStart = false;
+  let fadeTimer = null, wasAudioPlayingBeforeHide = false;
+
+  let audioCtx = null, audioSource = null, audioAnalyser = null, audioGain = null;
+  let audioFreqData = null, audioGraphReady = false, audioGraphFailed = false;
+  let realFftSeen = false, beatLevel = 0;
+  const eqSmooth = [0.22, 0.35, 0.28, 0.20];
+
+  /* UTILITIES */
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+  function drawPhotoSubRect(targetCtx, imgCanvas, dx, dy, dw, dh, viewX, viewY, viewW, viewH) {
+    const ix = Math.max(viewX, dx), iy = Math.max(viewY, dy);
+    const ix2 = Math.min(viewX + viewW, dx + dw), iy2 = Math.min(viewY + viewH, dy + dh);
+    if (ix2 <= ix || iy2 <= iy) return;
+    const iw = imgCanvas.width, ih = imgCanvas.height;
+    targetCtx.drawImage(
+      imgCanvas,
+      ((ix - dx) / dw) * iw, ((iy - dy) / dh) * ih,
+      ((ix2 - ix) / dw) * iw, ((iy2 - iy) / dh) * ih,
+      ix - viewX, iy - viewY, ix2 - ix, iy2 - iy
+    );
+  }
+
+  function getActiveBasePhoto() {
+    if (visualMode === "rose") return rosePhoto;
+    if (visualMode === "sepia") return sepiaPhoto;
+    if (visualMode === "color") return colorPhoto;
+    return bwPhoto;
+  }
+
+  /* PROCEDURAL GRAIN, HEART MASK & STARDUST */
+  function initFilmGrain() {
+    const gC = document.createElement("canvas");
+    gC.width = 128; gC.height = 128;
+    const g = gC.getContext("2d");
+    const id = g.createImageData(128, 128);
+    const d = id.data;
+    const rng = mulberry32(99173);
+    for (let i = 0; i < d.length; i += 4) {
+      const v = Math.floor(rng() * 255);
+      d[i] = v; d[i + 1] = Math.min(255, Math.floor(v * 0.96)); d[i + 2] = v; d[i + 3] = 255;
+    }
+    g.putImageData(id, 0, 0);
+    grainLayer.style.backgroundImage = `url(${gC.toDataURL("image/png")})`;
+  }
+
+  function drawHeartMaskOnto(hc, cx, cy, sizeRadius, scaleRatio = 1) {
+    function path(sc) {
+      const s = sizeRadius * 0.88 * sc * scaleRatio;
+      hc.beginPath();
+      hc.moveTo(cx, cy + s * 0.72);
+      hc.bezierCurveTo(cx - s * 1.18, cy + s * 0.08, cx - s * 1.12, cy - s * 0.84, cx, cy - s * 0.28);
+      hc.bezierCurveTo(cx + s * 1.12, cy - s * 0.84, cx + s * 1.18, cy + s * 0.08, cx, cy + s * 0.72);
+      hc.closePath();
+    }
+    const layers = [[1.04, 0.14], [0.95, 0.24], [0.86, 0.36], [0.76, 0.56], [0.64, 0.86], [0.52, 1.0]];
+    for (const [sc, alpha] of layers) {
+      hc.fillStyle = `rgba(0,0,0,${alpha})`;
+      path(sc);
+      hc.fill();
+    }
+  }
+
+  function rebuildHeartMask() {
+    const size = Math.max(2, Math.ceil(spot.radius * 2 * dpr));
+    if (heartMaskCache.width === size && heartMaskCache.height === size) return;
+    heartMaskCache.width = size; heartMaskCache.height = size;
+    heartMaskCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    heartMaskCtx.clearRect(0, 0, spot.radius * 2, spot.radius * 2);
+    drawHeartMaskOnto(heartMaskCtx, spot.radius, spot.radius * 0.98, spot.radius, 1);
+  }
+
+  function initStars() {
+    stars.length = 0;
+    const rng = mulberry32(42019);
+    const count = LOW_MEM ? 28 : 42;
+    for (let i = 0; i < count; i++) {
+      const depth = 0.25 + rng() * 0.85;
+      stars.push({
+        x: rng(), y: rng(),
+        r: (0.7 + rng() * 1.9) * (0.6 + depth * 0.55),
+        speed: (0.005 + rng() * 0.013) * depth,
+        phase: rng() * Math.PI * 2, twinkle: 0.9 + rng() * 1.8,
+        hue: rng() < 0.45 ? "rose" : "pearl", depth
+      });
+    }
+  }
+
+  function spawnSparkle(x, y, vx = 0, vy = 0, size = null, kind = "trail") {
+    if (sparkles.length > 52) sparkles.shift();
+    sparkles.push({
+      x, y,
+      vx: vx + (Math.random() - 0.5) * (kind === "scan" ? 32 : 24),
+      vy: vy - (kind === "scan" ? 20 + Math.random() * 44 : 12 + Math.random() * 22),
+      life: 0,
+      maxLife: kind === "scan" ? 0.6 + Math.random() * 0.45 : 0.45 + Math.random() * 0.45,
+      size: size || (1.1 + Math.random() * 2.1),
+      color: Math.random() < 0.55 ? "#ff9ec0" : "#fff1f6"
+    });
+  }
+
+  function spawnRipple(x, y, maxR = 64) {
+    if (ripples.length > 6) ripples.shift();
+    ripples.push({ x, y, r: 8, maxR, life: 0, maxLife: 0.62 });
+  }
+
+  /* LAYOUT & CAMERA */
+  function updateHeroZoom() {
+    if (!heroBanglaSeg) return;
+    PRESETS.word.zoom = clamp((stageW * 0.78) / Math.max(1, heroBanglaSeg.w * baseScale), 4.5, 22.0);
+  }
+
+  function updateSpotRadius() {
+    spot.baseRadius = clamp(Math.min(stageW, stageH) * 0.27, 88, 146);
+    spot.radius = clamp(spot.baseRadius * (spotScalePct / 100), 58, 220);
+    const pxSize = Math.max(2, Math.ceil(spot.radius * 2 * dpr));
+    if (spotCanvas.width !== pxSize || spotCanvas.height !== pxSize) {
+      spotCanvas.width = pxSize; spotCanvas.height = pxSize;
+    }
+    if (spotStyle === "heart") rebuildHeartMask();
+  }
+
+  function updateLayout() {
+    stageW = window.innerWidth; stageH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+    for (const c of [canvas, fxCanvas, uiFxCanvas]) {
+      c.width = Math.max(1, Math.round(stageW * dpr));
+      c.height = Math.max(1, Math.round(stageH * dpr));
+      c.style.width = stageW + "px"; c.style.height = stageH + "px";
+    }
+    safeTop = topHud.offsetHeight || 104;
+    safeBottom = bottomDock.offsetHeight || 128;
+    const availH = Math.max(200, stageH - safeTop - safeBottom + 16);
+    const availW = Math.max(200, stageW - 22);
+    baseScale = Math.min(availW / WORLD_W, availH / WORLD_H);
+    fitCenterY = safeTop - 8 + availH * 0.5;
+    updateSpotRadius();
+    updateHeroZoom();
+    requestRender();
+  }
+
+  function getScale() { return baseScale * cam.zoom; }
+  function getCenterY() {
+    const t = clamp((cam.zoom - 1.0) / 0.8, 0, 1);
+    return fitCenterY + (stageH * 0.5 - fitCenterY) * t;
+  }
+  function screenToWorldX(sx) { return cam.x + (sx - stageW * 0.5) / getScale(); }
+  function screenToWorldY(sy) { return cam.y + (sy - getCenterY()) / getScale(); }
+  function worldToScreenX(wx) { return stageW * 0.5 + (wx - cam.x) * getScale(); }
+  function worldToScreenY(wy) { return getCenterY() + (wy - cam.y) * getScale(); }
+
+  function clampCamera() {
+    const padX = WORLD_W * (0.48 / Math.max(1, cam.zoom));
+    const padY = WORLD_H * (0.48 / Math.max(1, cam.zoom));
+    if (cam.zoom <= 1.04) {
+      cam.x = WORLD_W * 0.5; cam.y = WORLD_H * 0.5;
+    } else {
+      cam.x = clamp(cam.x, Math.min(padX, WORLD_W * 0.5), Math.max(WORLD_W - padX, WORLD_W * 0.5));
+      cam.y = clamp(cam.y, Math.min(padY, WORLD_H * 0.5), Math.max(WORLD_H - padY, WORLD_H * 0.5));
+    }
+  }
+
+  function setPoeticLine(text) {
+    if (poeticLine.textContent === text) return;
+    poeticLine.classList.add("fade");
+    setTimeout(() => { poeticLine.textContent = text; poeticLine.classList.remove("fade"); }, 180);
+  }
+
+  function updateHint() {
+    if (interactMode === "pan") hintLine.textContent = "drag to explore · tap any phrase for language";
+    else if (spotStyle === "lens") hintLine.textContent = "drag magnifier lens · pinch or double-tap to zoom";
+    else if (cam.zoom > 2.2) hintLine.textContent = "slide for color glow · tap any phrase to reveal";
+    else hintLine.textContent = "slide for color glow · pinch or double-tap to zoom";
+  }
+
+  function showNotice(label, text, rom = "", persistMs = 3000) {
+    toastLang.textContent = label;
+    toastText.textContent = text;
+    if (rom) { toastRom.textContent = rom; toastRom.style.display = "block"; }
+    else toastRom.style.display = "none";
+    langToast.classList.add("show");
+    clearTimeout(toastTimer);
+    if (persistMs > 0) toastTimer = setTimeout(() => langToast.classList.remove("show"), persistMs);
+  }
+
+  function showToast(seg, persistMs = 3400) {
+    if (!seg) return;
+    const idxStr = String((seg.langIdx ?? 0) + 1).padStart(2, "0");
+    showNotice(`${seg.langNative} · ${seg.langEn} · #${idxStr}/92`, seg.text, seg.roman || "", persistMs);
+  }
+
+  function selectSegment(seg, durationMs = 7500) {
+    if (!seg) return;
+    selectedSeg = { seg, start: performance.now(), until: performance.now() + durationMs };
+    requestRender();
+  }
+
+  function updateHUD() {
+    modeChip.textContent = cam.zoom.toFixed(1) + "× · " + LOOK_SHORT[visualMode];
+    lookLabel.textContent = LOOK_SHORT[visualMode];
+    btnSpot.textContent = LOOK_BTN_TEXT[visualMode];
+    btnSpot.classList.toggle("active", visualMode !== "bw");
+    lookChips.forEach(b => b.classList.toggle("active", b.dataset.look === visualMode));
+
+    let st = "READY";
+    if (buildAnim) st = "BUILDING";
+    else if (tween) st = "ZOOMING";
+    else if (autoActive) st = `TOUR ${String(autoIdx + 1).padStart(2, "0")}/${autoOrder.length}`;
+    statusLabel.textContent = st;
+    updateHint();
+  }
+
+  function setActiveChapterBtn(name) {
+    chapterBtns.forEach(b => b.classList.toggle("active", b.dataset.preset === name));
+  }
+
+  /* IMAGE PROCESSING (Auto-Levels + 4 Fine-Art Grades) */
+  function buildPhotoBuffers(img) {
+    const rawAspect = img.naturalHeight / img.naturalWidth;
+    const aspect = clamp(rawAspect, 0.96, 1.44);
+    WORLD_H = Math.round(WORLD_W * aspect);
+    ROW_H = WORLD_H / NUM_ROWS;
+    FONT_SIZE = ROW_H * 0.80;
+
+    const srcW = img.naturalWidth, srcH = img.naturalHeight;
+    let cx = 0, cy = 0, cw = srcW, ch = srcH;
+    if (rawAspect > aspect) { ch = srcW * aspect; cy = (srcH - ch) * 0.24; }
+    else { cw = srcH / aspect; cx = (srcW - cw) * 0.5; }
+
+    const pw = 640, ph = Math.round(pw * aspect);
+    const makeBuf = () => { const c = document.createElement("canvas"); c.width = pw; c.height = ph; return c; };
+    const bwC = makeBuf(), colC = makeBuf(), roseC = makeBuf(), sepC = makeBuf();
+    const bCtx = bwC.getContext("2d", { willReadFrequently: true });
+    const cCtx = colC.getContext("2d");
+    const rCtx = roseC.getContext("2d");
+    const sCtx = sepC.getContext("2d");
+
+    bCtx.drawImage(img, cx, cy, cw, ch, 0, 0, pw, ph);
+    const sd = bCtx.getImageData(0, 0, pw, ph).data;
+
+    const hist = new Uint32Array(256);
+    const pxCount = pw * ph;
+    for (let i = 0; i < sd.length; i += 4) {
+      hist[Math.min(255, Math.round(0.299 * sd[i] + 0.587 * sd[i + 1] + 0.114 * sd[i + 2]))]++;
+    }
+    let acc = 0, p2 = 0, p98 = 255;
+    for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= pxCount * 0.02) { p2 = v; break; } }
+    acc = 0;
+    for (let v = 255; v >= 0; v--) { acc += hist[v]; if (acc >= pxCount * 0.02) { p98 = v; break; } }
+    const span = Math.max(40, p98 - p2);
+
+    const bwImg = bCtx.createImageData(pw, ph);
+    const colImg = cCtx.createImageData(pw, ph);
+    const roseImg = rCtx.createImageData(pw, ph);
+    const sepImg = sCtx.createImageData(pw, ph);
+    const bd = bwImg.data, cd = colImg.data, rd = roseImg.data, spd = sepImg.data;
+
+    for (let i = 0; i < sd.length; i += 4) {
+      const r = sd[i] / 255, g = sd[i + 1] / 255, b = sd[i + 2] / 255;
+      const rawLum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const lum = rawLum * 0.55 + clamp((rawLum - p2 / 255) / (span / 255), 0, 1) * 0.45;
+
+      const gVal = Math.pow(clamp((lum - 0.46) * 1.32 + 0.50, 0, 1), 0.90);
+      const finalBw = Math.round((0.15 + gVal * 0.85) * 255);
+      bd[i] = finalBw; bd[i + 1] = Math.round(finalBw * 0.985); bd[i + 2] = finalBw; bd[i + 3] = 255;
+
+      const sat = 1.40;
+      cd[i] = Math.round(clamp(0.14 + Math.pow(clamp((lum + (r - rawLum) * sat) * 1.07, 0, 1), 0.86) * 0.86, 0, 1) * 255);
+      cd[i + 1] = Math.round(clamp(0.12 + Math.pow(clamp((lum + (g - rawLum) * sat) * 1.02, 0, 1), 0.88) * 0.88, 0, 1) * 255);
+      cd[i + 2] = Math.round(clamp(0.13 + Math.pow(clamp((lum + (b - rawLum) * sat) * 0.99, 0, 1), 0.90) * 0.87, 0, 1) * 255);
+      cd[i + 3] = 255;
+
+      rd[i] = Math.round(clamp(0.16 + Math.pow(gVal, 0.78) * 0.84, 0, 1) * 255);
+      rd[i + 1] = Math.round(clamp(0.06 + Math.pow(gVal, 1.38) * 0.85, 0, 1) * 255);
+      rd[i + 2] = Math.round(clamp(0.14 + Math.pow(gVal, 1.04) * 0.80, 0, 1) * 255);
+      rd[i + 3] = 255;
+
+      spd[i] = Math.round(clamp(0.18 + Math.pow(gVal, 0.84) * 0.82, 0, 1) * 255);
+      spd[i + 1] = Math.round(clamp(0.12 + Math.pow(gVal, 1.00) * 0.76, 0, 1) * 255);
+      spd[i + 2] = Math.round(clamp(0.07 + Math.pow(gVal, 1.24) * 0.62, 0, 1) * 255);
+      spd[i + 3] = 255;
+    }
+
+    bCtx.putImageData(bwImg, 0, 0);
+    cCtx.putImageData(colImg, 0, 0);
+    rCtx.putImageData(roseImg, 0, 0);
+    sCtx.putImageData(sepImg, 0, 0);
+    bwPhoto = bwC; colorPhoto = colC; rosePhoto = roseC; sepiaPhoto = sepC;
+  }
+
+  /* 92-LANGUAGE GRID (100% coverage guaranteed + centered hero Bangla) */
+  function buildTextLayout() {
+    const mCtx = document.createElement("canvas").getContext("2d");
+    mCtx.font = `500 ${FONT_SIZE.toFixed(2)}px ${FONT_STACK}`;
+
+    const rng = mulberry32(20261222);
+    const unplaced = new Set(Array.from({ length: LANGUAGES.length }, (_, i) => i));
+    const pool = [];
+    const shuffle = (arr) => {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    };
+    const refillPool = () => {
+      if (unplaced.size > 0) {
+        const missing = shuffle(Array.from(unplaced));
+        const rest = shuffle(Array.from({ length: LANGUAGES.length }, (_, i) => i).filter(i => !unplaced.has(i)));
+        pool.push(...rest, ...missing);
+      } else {
+        pool.push(...shuffle(Array.from({ length: LANGUAGES.length }, (_, i) => i)));
+      }
+    };
+    refillPool();
+
+    rowsData = []; totalWords = 0; heroBanglaSeg = null;
+    langFirstSeg = new Array(LANGUAGES.length).fill(null);
+
+    const heroRow = Math.round(NUM_ROWS * 0.45);
+    const dotGap = 7.5;
+    const segWidths = LANGUAGES.map(l => mCtx.measureText(l[2]).width);
+    const centerTargetX = WORLD_W * 0.50, centerTargetY = WORLD_H * 0.46;
+
+    const recordSeg = (seg) => {
+      unplaced.delete(seg.langIdx);
+      const inBounds = seg.x > 40 && seg.x + seg.w < WORLD_W - 40 && seg.y > 40 && seg.y < WORLD_H - 40;
+      const score = Math.hypot((seg.x + seg.w * 0.5) - centerTargetX, seg.y - centerTargetY) + (inBounds ? 0 : 900);
+      if (!langFirstSeg[seg.langIdx] || score < langFirstSeg[seg.langIdx].d) {
+        langFirstSeg[seg.langIdx] = { seg, d: score };
+      }
+    };
+
+    for (let r = 0; r < NUM_ROWS; r++) {
+      const row = [];
+      let cursorX = -(rng() * 34);
+      const y = (r + 0.5) * ROW_H;
+      const heroW = segWidths[0];
+      const heroStartX = WORLD_W * 0.50 - heroW * 0.5;
+      let heroPlaced = false;
+
+      while (cursorX < WORLD_W + 40) {
+        if (r === heroRow && !heroPlaced && cursorX + heroW * 0.35 >= heroStartX - 18) {
+          const l = LANGUAGES[0];
+          const seg = { langIdx: 0, langEn: l[0], langNative: l[1], text: l[2], roman: l[3], x: heroStartX, y, w: heroW, dotX: heroStartX + heroW + dotGap * 0.5 };
+          row.push(seg); heroBanglaSeg = seg; recordSeg(seg);
+          totalWords += l[2].trim().split(/\s+/).length;
+          cursorX = heroStartX + heroW + dotGap;
+          heroPlaced = true;
+          continue;
+        }
+        let langIdx;
+        if (unplaced.size === 0 && rng() < 0.036) langIdx = 0;
+        else { if (pool.length === 0) refillPool(); langIdx = pool.pop(); }
+        const l = LANGUAGES[langIdx], w = segWidths[langIdx];
+        const seg = { langIdx, langEn: l[0], langNative: l[1], text: l[2], roman: l[3], x: cursorX, y, w, dotX: cursorX + w + dotGap * 0.5 };
+        row.push(seg); recordSeg(seg);
+        totalWords += l[2].trim().split(/\s+/).length;
+        cursorX += w + dotGap;
+      }
+      rowsData.push(row);
+    }
+
+    if (!heroBanglaSeg) heroBanglaSeg = rowsData[heroRow][Math.floor(rowsData[heroRow].length / 2)];
+    PRESETS.word.x = clamp((heroBanglaSeg.x + heroBanglaSeg.w * 0.5) / WORLD_W, 0.2, 0.8);
+    PRESETS.word.y = clamp(heroBanglaSeg.y / WORLD_H, 0.15, 0.85);
+    updateHeroZoom();
+
+    statsLine.textContent = `words ${totalWords.toLocaleString()}`;
+    openLangsLink.textContent = `${langFirstSeg.filter(Boolean).length} langs`;
+  }
+
+  /* HIGH-RES MASK CACHE (reused cleanly for look changes) */
+  function buildTextCache() {
+    const cw = CACHE_W;
+    const ch = Math.round(cw * (WORLD_H / WORLD_W));
+    const k = cw / WORLD_W;
+    const c = bwTextCache || document.createElement("canvas");
+    c.width = cw; c.height = ch;
+    const g = c.getContext("2d");
+    g.globalCompositeOperation = "source-over";
+    g.clearRect(0, 0, cw, ch);
+    g.fillStyle = "#ffffff";
+    g.textBaseline = "middle";
+    g.textAlign = "left";
+    g.direction = "ltr";
+    g.font = `500 ${(FONT_SIZE * k).toFixed(2)}px ${FONT_STACK}`;
+
+    const dotR = Math.max(0.75, 0.65 * k);
+    for (let r = 0; r < rowsData.length; r++) {
+      const row = rowsData[r];
+      for (let i = 0; i < row.length; i++) {
+        const seg = row[i];
+        g.fillText(seg.text, seg.x * k, seg.y * k);
+        g.fillRect(seg.dotX * k - dotR, seg.y * k - dotR, dotR * 2, dotR * 2);
+      }
+    }
+    g.globalCompositeOperation = "source-in";
+    g.drawImage(getActiveBasePhoto(), 0, 0, cw, ch);
+    g.globalCompositeOperation = "source-over";
+    bwTextCache = c;
+  }
+
+  /* SPOTLIGHT & OPTICAL LOUPE */
+  function drawSpotGlow(dx, dy, dw, dh, colorLiftAlpha) {
+    const pulse = beatEnabled ? 1 + beatLevel * 0.08 : 1;
+    const R = spot.radius * pulse;
+    const baseR = spot.radius;
+    const size = baseR * 2;
+    const sCtx = spotCtx;
+
+    sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sCtx.globalCompositeOperation = "source-over";
+    sCtx.clearRect(0, 0, size, size);
+    drawPhotoSubRect(sCtx, colorPhoto, dx, dy, dw, dh, spot.x - baseR, spot.y - baseR, size, size);
+
+    if (colorLiftAlpha > 0.01) {
+      sCtx.globalCompositeOperation = "source-atop";
+      sCtx.fillStyle = `rgba(255, 224, 236, ${(colorLiftAlpha * 0.62).toFixed(3)})`;
+      sCtx.fillRect(0, 0, size, size);
+    }
+
+    sCtx.globalCompositeOperation = "destination-in";
+    if (spotStyle === "heart") {
+      sCtx.drawImage(heartMaskCache, 0, 0, size, size);
+    } else {
+      const grad = sCtx.createRadialGradient(baseR, baseR, baseR * 0.14, baseR, baseR, baseR);
+      grad.addColorStop(0.0, "rgba(0,0,0,1)");
+      grad.addColorStop(0.50, "rgba(0,0,0,0.88)");
+      grad.addColorStop(0.78, "rgba(0,0,0,0.34)");
+      grad.addColorStop(1.0, "rgba(0,0,0,0)");
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, size, size);
+    }
+
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.drawImage(spotCanvas, spot.x - R, spot.y - R, R * 2, R * 2);
+
+    ctx.globalCompositeOperation = "source-over";
+    const auraAlpha = 0.10 + (beatEnabled ? beatLevel * 0.10 : 0);
+    const aura = ctx.createRadialGradient(spot.x, spot.y, 0, spot.x, spot.y, R * 0.98);
+    aura.addColorStop(0.0, `rgba(255, 136, 184, ${auraAlpha.toFixed(3)})`);
+    aura.addColorStop(0.58, `rgba(255, 108, 160, ${(auraAlpha * 0.42).toFixed(3)})`);
+    aura.addColorStop(1.0, "rgba(255, 108, 160, 0)");
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(spot.x, spot.y, R * 0.98, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  function drawOpticalLoupe() {
+    const R = spot.radius * 0.90;
+    const mag = 1.48;
+    const sMag = getScale() * mag;
+    const focusWX = screenToWorldX(spot.x), focusWY = screenToWorldY(spot.y);
+    const size = spot.radius * 2, cOff = spot.radius;
+
+    const sCtx = spotCtx;
+    sCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sCtx.globalCompositeOperation = "source-over";
+    sCtx.clearRect(0, 0, size, size);
+
+    const drawFontPx = FONT_SIZE * sMag;
+    const visLeft = focusWX - (R + 18) / sMag, visRight = focusWX + (R + 18) / sMag;
+    const firstRow = Math.max(0, Math.floor((focusWY - (R + 18) / sMag) / ROW_H));
+    const lastRow = Math.min(NUM_ROWS - 1, Math.ceil((focusWY + (R + 18) / sMag) / ROW_H));
+
+    sCtx.fillStyle = "#ffffff";
+    sCtx.textBaseline = "middle"; sCtx.textAlign = "left"; sCtx.direction = "ltr";
+    const useDirect = drawFontPx <= 115;
+    if (useDirect) sCtx.font = `500 ${drawFontPx.toFixed(1)}px ${FONT_STACK}`;
+    const dotR = Math.max(0.85, 0.65 * sMag);
+
+    for (let r = firstRow; r <= lastRow; r++) {
+      const row = rowsData[r];
+      const sy = cOff + ((r + 0.5) * ROW_H - focusWY) * sMag;
+      for (let i = 0; i < row.length; i++) {
+        const seg = row[i];
+        if (seg.x > visRight) break;
+        if (seg.x + seg.w + 10 < visLeft) continue;
+        const sx = cOff + (seg.x - focusWX) * sMag;
+        if (useDirect) sCtx.fillText(seg.text, sx, sy);
+        else {
+          const k = drawFontPx / 115;
+          sCtx.save(); sCtx.translate(sx, sy); sCtx.scale(k, k);
+          sCtx.font = `500 115px ${FONT_STACK}`; sCtx.fillText(seg.text, 0, 0); sCtx.restore();
+        }
+        sCtx.fillRect(cOff + (seg.dotX - focusWX) * sMag - dotR, sy - dotR, dotR * 2, dotR * 2);
+      }
+    }
+
+    sCtx.globalCompositeOperation = "source-in";
+    drawPhotoSubRect(sCtx, visualMode === "bw" ? bwPhoto : colorPhoto, cOff - focusWX * sMag, cOff - focusWY * sMag, WORLD_W * sMag, WORLD_H * sMag, 0, 0, size, size);
+
+    const lift = clamp((cam.zoom * mag - 2.1) / 9.0, 0.14, 0.52);
+    sCtx.globalCompositeOperation = "source-atop";
+    sCtx.fillStyle = `rgba(255, 228, 240, ${(lift * 0.65).toFixed(3)})`;
+    sCtx.fillRect(0, 0, size, size);
+
+    ctx.save();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.beginPath(); ctx.arc(spot.x, spot.y, R, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = "rgba(8, 5, 11, 0.96)";
+    ctx.fillRect(spot.x - R, spot.y - R, R * 2, R * 2);
+    ctx.drawImage(spotCanvas, spot.x - cOff, spot.y - cOff, size, size);
+
+    const glass = ctx.createRadialGradient(spot.x - R * 0.3, spot.y - R * 0.32, R * 0.05, spot.x, spot.y, R);
+    glass.addColorStop(0.0, "rgba(255, 240, 246, 0.14)");
+    glass.addColorStop(0.65, "rgba(255, 240, 246, 0)");
+    glass.addColorStop(1.0, "rgba(255, 122, 168, 0.18)");
+    ctx.fillStyle = glass; ctx.fillRect(spot.x - R, spot.y - R, R * 2, R * 2);
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = "rgba(255, 174, 206, 0.62)"; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(spot.x, spot.y, R, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.28)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(spot.x, spot.y, R - 4, Math.PI * 1.12, Math.PI * 1.56); ctx.stroke();
+    ctx.strokeStyle = "rgba(255, 174, 206, 0.55)";
+    for (let a = 0; a < 4; a++) {
+      const ang = a * Math.PI * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(spot.x + Math.cos(ang) * (R - 9), spot.y + Math.sin(ang) * (R - 9));
+      ctx.lineTo(spot.x + Math.cos(ang) * (R - 1), spot.y + Math.sin(ang) * (R - 1));
+      ctx.stroke();
+    }
+    ctx.font = `600 9px ${FONT_STACK}`;
+    ctx.fillStyle = "rgba(255, 224, 238, 0.88)";
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText(`LOUPE ×${mag.toFixed(2)}`, spot.x, spot.y + R + 7);
+    ctx.restore();
+  }
+
+  /* MAIN RENDER */
+  function renderFrame() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.clearRect(0, 0, stageW, stageH);
+    if (!ready || !bwTextCache) return;
+
+    const s = getScale(), cy = getCenterY();
+    const dx = stageW * 0.5 - cam.x * s, dy = cy - cam.y * s;
+    const dw = WORLD_W * s, dh = WORLD_H * s;
+    const liftAlpha = clamp((cam.zoom - 2.1) / 9.0, 0, 0.52);
+
+    ctx.save();
+    let revealScreenY = stageH;
+    if (buildAnim) {
+      revealScreenY = dy + dh * buildAnim.progress;
+      ctx.beginPath(); ctx.rect(0, 0, stageW, Math.max(0, revealScreenY)); ctx.clip();
+    }
+
+    if (cam.zoom <= VECTOR_SWITCH_ZOOM) {
+      ctx.drawImage(bwTextCache, dx, dy, dw, dh);
+    } else {
+      const rx = Math.max(0, dx), ry = Math.max(0, dy);
+      ctx.beginPath(); ctx.rect(rx, ry, Math.max(0, Math.min(stageW, dx + dw) - rx), Math.max(0, Math.min(stageH, dy + dh) - ry)); ctx.clip();
+
+      const visLeft = screenToWorldX(-24), visRight = screenToWorldX(stageW + 24);
+      const firstRow = Math.max(0, Math.floor(screenToWorldY(-ROW_H * 1.5) / ROW_H));
+      const lastRow = Math.min(NUM_ROWS - 1, Math.ceil(screenToWorldY(stageH + ROW_H * 1.5) / ROW_H));
+      const drawFontPx = FONT_SIZE * s, dotR = Math.max(1.0, 0.65 * s);
+
+      ctx.fillStyle = "#ffffff"; ctx.textBaseline = "middle"; ctx.textAlign = "left"; ctx.direction = "ltr";
+      const useDirect = drawFontPx <= 115;
+      if (useDirect) ctx.font = `500 ${drawFontPx.toFixed(1)}px ${FONT_STACK}`;
+
+      for (let r = firstRow; r <= lastRow; r++) {
+        const row = rowsData[r];
+        const sy = cy + ((r + 0.5) * ROW_H - cam.y) * s;
+        for (let i = 0; i < row.length; i++) {
+          const seg = row[i];
+          if (seg.x > visRight) break;
+          if (seg.x + seg.w + 10 < visLeft) continue;
+          const sx = stageW * 0.5 + (seg.x - cam.x) * s;
+          if (useDirect) ctx.fillText(seg.text, sx, sy);
+          else {
+            const k = drawFontPx / 115;
+            ctx.save(); ctx.translate(sx, sy); ctx.scale(k, k);
+            ctx.font = `500 115px ${FONT_STACK}`; ctx.fillText(seg.text, 0, 0); ctx.restore();
+          }
+          ctx.fillRect(stageW * 0.5 + (seg.dotX - cam.x) * s - dotR, sy - dotR, dotR * 2, dotR * 2);
+        }
+      }
+      ctx.globalCompositeOperation = "source-in";
+      drawPhotoSubRect(ctx, getActiveBasePhoto(), dx, dy, dw, dh, 0, 0, stageW, stageH);
+    }
+
+    if (liftAlpha > 0.01) {
+      ctx.globalCompositeOperation = "source-atop";
+      ctx.fillStyle = `${visualMode === "sepia" ? "rgba(255, 238, 214," : "rgba(248, 238, 248,"} ${liftAlpha.toFixed(3)})`;
+      ctx.fillRect(0, 0, stageW, stageH);
+    }
+    if (spotStyle !== "lens" && (visualMode === "spot" || visualMode === "rose" || visualMode === "sepia")) {
+      drawSpotGlow(dx, dy, dw, dh, liftAlpha);
+    }
+    ctx.restore();
+
+    if (spotStyle === "lens" && !buildAnim) drawOpticalLoupe();
+
+    if (buildAnim && buildAnim.progress < 0.999) {
+      const lx = Math.max(0, dx), lw = Math.min(stageW, dw);
+      const scan = ctx.createLinearGradient(0, revealScreenY - 34, 0, revealScreenY + 6);
+      scan.addColorStop(0, "rgba(255, 130, 178, 0)");
+      scan.addColorStop(0.68, "rgba(255, 148, 192, 0.24)");
+      scan.addColorStop(0.92, "rgba(255, 224, 238, 0.88)");
+      scan.addColorStop(1, "rgba(255, 224, 238, 0)");
+      ctx.fillStyle = scan; ctx.fillRect(lx, revealScreenY - 34, lw, 40);
+      ctx.fillStyle = "rgba(255, 238, 246, 0.92)"; ctx.fillRect(lx, revealScreenY - 1.2, lw, 1.8);
+    }
+  }
+
+  /* ATMOSPHERE & UI FX */
+  function renderAtmosphere(now, dt) {
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    fxCtx.clearRect(0, 0, stageW, stageH);
+    if (!dustEnabled) return;
+    const pxOff = (pointerNorm.x - 0.5) * -22, pyOff = (pointerNorm.y - 0.5) * -18;
+    const beatBoost = beatEnabled ? 1 + beatLevel * 0.75 : 1;
+
+    for (let i = 0; i < stars.length; i++) {
+      const st = stars[i];
+      st.y -= st.speed * dt * (beatEnabled ? 1 + beatLevel * 0.55 : 1);
+      if (st.y < -0.05) { st.y = 1.05; st.x = Math.random(); }
+      const twinkle = 0.42 + 0.58 * (0.5 + 0.5 * Math.sin(now * 0.0012 * st.twinkle + st.phase));
+      const sx = ((st.x * stageW + pxOff * st.depth) % stageW + stageW) % stageW;
+      const sy = st.y * stageH + pyOff * st.depth;
+      const radius = st.r * (0.9 + (beatBoost - 1) * 0.45);
+      const alpha = clamp(twinkle * (0.18 + 0.24 * st.depth) * (0.95 + (beatBoost - 1) * 0.35), 0, 0.68);
+      const g = fxCtx.createRadialGradient(sx, sy, 0, sx, sy, radius * 3.2);
+      if (st.hue === "rose") {
+        g.addColorStop(0, `rgba(255, 198, 222, ${alpha.toFixed(3)})`);
+        g.addColorStop(0.45, `rgba(255, 122, 168, ${(alpha * 0.36).toFixed(3)})`);
+        g.addColorStop(1, "rgba(255, 122, 168, 0)");
+      } else {
+        g.addColorStop(0, `rgba(255, 246, 250, ${alpha.toFixed(3)})`);
+        g.addColorStop(0.45, `rgba(235, 220, 240, ${(alpha * 0.28).toFixed(3)})`);
+        g.addColorStop(1, "rgba(235, 220, 240, 0)");
+      }
+      fxCtx.fillStyle = g;
+      fxCtx.beginPath(); fxCtx.arc(sx, sy, radius * 3.2, 0, Math.PI * 2); fxCtx.fill();
+    }
+  }
+
+  function renderUiFx(now, dt) {
+    uiFxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    uiFxCtx.clearRect(0, 0, stageW, stageH);
+
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.life += dt;
+      if (rp.life >= rp.maxLife) { ripples.splice(i, 1); continue; }
+      const p = rp.life / rp.maxLife;
+      uiFxCtx.strokeStyle = `rgba(255, 174, 206, ${((1 - p) * 0.62).toFixed(3)})`;
+      uiFxCtx.lineWidth = 1.4 * (1 - p * 0.5);
+      uiFxCtx.beginPath(); uiFxCtx.arc(rp.x, rp.y, 8 + rp.maxR * easeOutCubic(p), 0, Math.PI * 2); uiFxCtx.stroke();
+    }
+
+    for (let i = sparkles.length - 1; i >= 0; i--) {
+      const sp = sparkles[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) { sparkles.splice(i, 1); continue; }
+      sp.x += sp.vx * dt; sp.y += sp.vy * dt;
+      const p = sp.life / sp.maxLife;
+      uiFxCtx.globalAlpha = (1 - p) * 0.85;
+      uiFxCtx.fillStyle = sp.color;
+      uiFxCtx.beginPath(); uiFxCtx.arc(sp.x, sp.y, sp.size * (1 - p * 0.4), 0, Math.PI * 2); uiFxCtx.fill();
+    }
+    uiFxCtx.globalAlpha = 1;
+
+    if (selectedSeg) {
+      if (now > selectedSeg.until) selectedSeg = null;
+      else {
+        const { seg, start, until } = selectedSeg;
+        const fadeIn = clamp((now - start) / 280, 0, 1);
+        const alpha = Math.min(fadeIn, clamp((until - now) / 700, 0, 1)) * 0.92;
+        const s = getScale();
+        const sx = worldToScreenX(seg.x) - 5, sy = worldToScreenY(seg.y) - ROW_H * s * 0.56;
+        const sw = seg.w * s + 10, sh = ROW_H * s * 1.12;
+        if (sw > 14 && sx + sw > 0 && sx < stageW && sy + sh > 0 && sy < stageH) {
+          const tick = Math.min(9, sh * 0.34, sw * 0.25);
+          uiFxCtx.strokeStyle = `rgba(255, 166, 202, ${alpha.toFixed(3)})`;
+          uiFxCtx.lineWidth = 1.6;
+          uiFxCtx.beginPath();
+          uiFxCtx.moveTo(sx, sy + tick); uiFxCtx.lineTo(sx, sy); uiFxCtx.lineTo(sx + tick, sy);
+          uiFxCtx.moveTo(sx + sw - tick, sy); uiFxCtx.lineTo(sx + sw, sy); uiFxCtx.lineTo(sx + sw, sy + tick);
+          uiFxCtx.moveTo(sx, sy + sh - tick); uiFxCtx.lineTo(sx, sy + sh); uiFxCtx.lineTo(sx + tick, sy + sh);
+          uiFxCtx.moveTo(sx + sw - tick, sy + sh); uiFxCtx.lineTo(sx + sw, sy + sh); uiFxCtx.lineTo(sx + sw, sy + sh - tick);
+          uiFxCtx.stroke();
+          const underW = sw * easeOutCubic(fadeIn);
+          uiFxCtx.fillStyle = `rgba(255, 122, 168, ${(alpha * 0.65).toFixed(3)})`;
+          uiFxCtx.fillRect(sx + (sw - underW) * 0.5, sy + sh + 2, underW, 2);
+        }
+      }
+    }
+  }
+
+  /* WEB AUDIO ENGINE (Safe Hybrid + iOS GainNode Fade) */
+  function ensureAudioGraph() {
+    if (!ENABLE_AUDIO_REACTIVE || audioGraphReady || audioGraphFailed) return;
+    if (!/^https?:$/i.test(location.protocol) && !localAudioUrl) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { audioGraphFailed = true; return; }
+    try {
+      audioCtx = new AC();
+      audioSource = audioCtx.createMediaElementSource(bgAudio);
+      audioAnalyser = audioCtx.createAnalyser();
+      audioAnalyser.fftSize = 128; audioAnalyser.smoothingTimeConstant = 0.78;
+      audioGain = audioCtx.createGain();
+      audioGain.gain.setValueAtTime(0, audioCtx.currentTime);
+      audioSource.connect(audioAnalyser);
+      audioAnalyser.connect(audioGain);
+      audioGain.connect(audioCtx.destination);
+      audioFreqData = new Uint8Array(audioAnalyser.frequencyBinCount);
+      bgAudio.volume = 1.0;
+      audioGraphReady = true;
+    } catch (_) {
+      audioGraphFailed = true;
+    }
+  }
+
+  function updateAudioChip() {
+    const hasSrc = Boolean(AUDIO_SRC || localAudioUrl);
+    if (!hasSrc || (audioMissing && !localAudioUrl)) {
+      audioChipLabel.textContent = hasSrc ? "no file" : "off";
+      audioChip.classList.remove("sound-on"); audioChip.classList.add("sound-err");
+      studioAudioToggle.textContent = "No File";
+      if (hasSrc) btnPickAudio.classList.remove("hidden");
+      return;
+    }
+    btnPickAudio.classList.add("hidden");
+    audioChip.classList.remove("sound-err");
+    const playing = audioEnabled && !bgAudio.paused;
+    audioChipLabel.textContent = playing ? "on" : "off";
+    audioChip.classList.toggle("sound-on", playing);
+    studioAudioToggle.textContent = playing ? "Pause" : "Play";
+  }
+
+  function clearAudioFade() { if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; } }
+  function applyAudioStart() {
+    if (appliedAudioStart || AUDIO_START <= 0) return;
+    try {
+      if (bgAudio.readyState >= 1 && (!bgAudio.duration || AUDIO_START < bgAudio.duration)) {
+        bgAudio.currentTime = AUDIO_START; appliedAudioStart = true;
+      }
+    } catch (_) {}
+  }
+
+  function setInstantVolume(v) {
+    const c = clamp(v, 0, 1);
+    if (audioGraphReady && audioGain && audioCtx) {
+      try { audioGain.gain.cancelScheduledValues(audioCtx.currentTime); audioGain.gain.setValueAtTime(c, audioCtx.currentTime); return; } catch (_) {}
+    }
+    try { bgAudio.volume = c; } catch (_) {}
+  }
+
+  function fadeAudioTo(targetVol, durationMs, onDone) {
+    clearAudioFade();
+    const clampedTarget = clamp(targetVol, 0, 1);
+    if (audioGraphReady && audioGain && audioCtx) {
+      try {
+        const now = audioCtx.currentTime;
+        audioGain.gain.cancelScheduledValues(now);
+        audioGain.gain.setValueAtTime(audioGain.gain.value, now);
+        audioGain.gain.linearRampToValueAtTime(clampedTarget, now + durationMs / 1000);
+        if (onDone) fadeTimer = setTimeout(() => { fadeTimer = null; onDone(); }, durationMs + 20);
+        return;
+      } catch (_) {}
+    }
+    let current = clampedTarget;
+    try { current = bgAudio.volume; } catch (_) {}
+    const steps = Math.max(1, Math.round(durationMs / 60)), delta = (clampedTarget - current) / steps;
+    let step = 0;
+    fadeTimer = setInterval(() => {
+      step += 1;
+      if (step >= steps) { try { bgAudio.volume = clampedTarget; } catch (_) {} clearAudioFade(); if (onDone) onDone(); return; }
+      try { bgAudio.volume = clamp(current + delta * step, 0, 1); } catch (_) {}
+    }, 60);
+  }
+
+  function startAudioPlayback() {
+    if ((!AUDIO_SRC && !localAudioUrl) || (audioMissing && !localAudioUrl)) { updateAudioChip(); return; }
+    ensureAudioGraph();
+    if (audioCtx && audioCtx.state === "suspended") { try { audioCtx.resume(); } catch (_) {} }
+    clearAudioFade(); applyAudioStart(); bgAudio.muted = false; setInstantVolume(0);
+    const playPromise = bgAudio.play();
+    audioEnabled = true; updateAudioChip();
+    if (playPromise && typeof playPromise.then === "function") {
+      playPromise.then(() => { if (audioEnabled && !bgAudio.paused) { updateAudioChip(); fadeAudioTo(currentVolume, AUDIO_FADE_MS); } })
+        .catch(() => { audioEnabled = false; updateAudioChip(); });
+    } else fadeAudioTo(currentVolume, AUDIO_FADE_MS);
+    requestRender();
+  }
+
+  function pauseAudioPlayback(fade = true) {
+    clearAudioFade(); audioEnabled = false; updateAudioChip();
+    if (!fade || bgAudio.paused) { bgAudio.pause(); return; }
+    fadeAudioTo(0, 260, () => { if (!audioEnabled) bgAudio.pause(); });
+  }
+
+  function updateBeatMetrics(now) {
+    const playing = audioEnabled && !bgAudio.paused;
+    let targetBeat = 0;
+    if (playing && beatEnabled) {
+      if (audioGraphReady && audioAnalyser && audioFreqData) {
+        audioAnalyser.getByteFrequencyData(audioFreqData);
+        let maxV = 0; for (let i = 0; i < 16; i++) if (audioFreqData[i] > maxV) maxV = audioFreqData[i];
+        if (maxV > 5) realFftSeen = true;
+        if (realFftSeen) {
+          let bass = 0; for (let i = 0; i < 7; i++) bass += audioFreqData[i];
+          targetBeat = clamp(Math.pow(bass / (7 * 255), 1.35) * 1.45, 0, 1);
+          const ranges = [[1, 4], [4, 9], [9, 16], [16, 28]];
+          for (let b = 0; b < 4; b++) {
+            let sum = 0; const [lo, hi] = ranges[b];
+            for (let k = lo; k < hi; k++) sum += audioFreqData[k];
+            eqSmooth[b] += (clamp((sum / ((hi - lo) * 255)) * 1.25, 0.16, 1.0) - eqSmooth[b]) * 0.28;
+          }
+        } else {
+          targetBeat = 0.16 + 0.30 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.0075), 2.2);
+          for (let b = 0; b < 4; b++) eqSmooth[b] += (0.24 + 0.52 * (0.5 + 0.5 * Math.sin(now * 0.0065 + b * 1.1)) - eqSmooth[b]) * 0.18;
+        }
+      } else {
+        targetBeat = 0.16 + 0.30 * Math.pow(0.5 + 0.5 * Math.sin(now * 0.0075), 2.2);
+        for (let b = 0; b < 4; b++) eqSmooth[b] += (0.24 + 0.52 * (0.5 + 0.5 * Math.sin(now * 0.0065 + b * 1.1)) - eqSmooth[b]) * 0.18;
+      }
+    } else if (beatEnabled) {
+      targetBeat = 0.05 + 0.05 * (0.5 + 0.5 * Math.sin(now * 0.0022));
+      for (let b = 0; b < 4; b++) eqSmooth[b] += (0.20 - eqSmooth[b]) * 0.16;
+    } else {
+      for (let b = 0; b < 4; b++) eqSmooth[b] += (0.18 - eqSmooth[b]) * 0.2;
+    }
+    beatLevel += (targetBeat - beatLevel) * (targetBeat > beatLevel ? 0.24 : 0.09);
+    document.documentElement.style.setProperty("--beat", beatLevel.toFixed(3));
+    for (let b = 0; b < eqBars.length; b++) eqBars[b].style.transform = `scaleY(${eqSmooth[b].toFixed(2)})`;
+  }
+
+  /* LOOP */
+  function requestRender() { dirty = true; if (!rafId) rafId = requestAnimationFrame(tick); }
+  function tick(now) {
+    rafId = null;
+    const dt = clamp((now - lastFrameTime) / 1000, 0.001, 0.05);
+    lastFrameTime = now;
+
+    const elapsedSec = Math.floor((now - startTime) / 1000);
+    if (elapsedSec !== lastSecond) {
+      lastSecond = elapsedSec;
+      timerLabel.textContent = String(Math.floor(elapsedSec / 60)).padStart(2, "0") + ":" + String(elapsedSec % 60).padStart(2, "0");
+    }
+
+    let keepGoing = false;
+    updateBeatMetrics(now);
+
+    if (buildAnim) {
+      const t = clamp((now - buildAnim.start) / buildAnim.dur, 0, 1);
+      buildAnim.progress = easeOutCubic(t);
+      const s = getScale(), scanY = (getCenterY() - cam.y * s) + (WORLD_H * s) * buildAnim.progress;
+      spot.x = stageW * 0.5 + Math.sin(t * Math.PI * 2) * (stageW * 0.11);
+      spot.y = fitCenterY + (buildAnim.progress - 0.5) * (WORLD_H * baseScale * 0.36);
+      if (t < 0.96 && Math.random() < 0.65) {
+        spawnSparkle((stageW * 0.5 - cam.x * s) + Math.random() * (WORLD_W * s), scanY, 0, 0, 1.4 + Math.random() * 1.9, "scan");
+      }
+      dirty = true;
+      if (t >= 1) { buildAnim = null; spot.x = stageW * 0.5; spot.y = fitCenterY * 0.96; updateHUD(); }
+      else keepGoing = true;
+    }
+
+    if (tween) {
+      const t = clamp((now - tween.start) / tween.dur, 0, 1), e = easeInOutCubic(t);
+      cam.x = tween.x0 + (tween.x1 - tween.x0) * e;
+      cam.y = tween.y0 + (tween.y1 - tween.y0) * e;
+      cam.zoom = Math.exp(tween.logZ0 + (tween.logZ1 - tween.logZ0) * e);
+      clampCamera(); dirty = true; updateHUD();
+      if (t >= 1) { const done = tween.onDone; tween = null; updateHUD(); if (done) done(); }
+      else keepGoing = true;
+    }
+
+    if (autoActive) {
+      spotDriftPhase += 0.022;
+      spot.x = stageW * 0.5 + Math.cos(spotDriftPhase) * (cam.zoom < 1.8 ? 54 : 36);
+      spot.y = getCenterY() + Math.sin(spotDriftPhase * 1.15) * (cam.zoom < 1.8 ? 42 : 28);
+      if (autoChapterDur > 0) {
+        tourFill.style.width = `${(((autoIdx + clamp((now - autoChapterStart) / autoChapterDur, 0, 1)) / autoOrder.length) * 100).toFixed(1)}%`;
+      }
+      dirty = true; keepGoing = true;
+    }
+
+    if (beatEnabled && spotStyle !== "lens" && (visualMode === "spot" || visualMode === "rose" || visualMode === "sepia") && audioEnabled && !bgAudio.paused) {
+      dirty = true; keepGoing = true;
+    }
+    if (dirty) { dirty = false; renderFrame(); }
+
+    if (ready && !document.hidden) {
+      renderAtmosphere(now, dt);
+      renderUiFx(now, dt);
+      if (dustEnabled || sparkles.length > 0 || ripples.length > 0 || selectedSeg) keepGoing = true;
+    }
+    if (keepGoing && !document.hidden) rafId = requestAnimationFrame(tick);
+  }
+
+  setInterval(() => {
+    const elapsedSec = Math.floor((performance.now() - startTime) / 1000);
+    if (elapsedSec !== lastSecond) {
+      lastSecond = elapsedSec;
+      timerLabel.textContent = String(Math.floor(elapsedSec / 60)).padStart(2, "0") + ":" + String(elapsedSec % 60).padStart(2, "0");
+    }
+  }, 1000);
+
+  /* CAMERA CONTROLS */
+  function glideTo(targetX, targetY, targetZoom, durationMs, onDone) {
+    tween = {
+      start: performance.now(), dur: Math.max(400, durationMs),
+      x0: cam.x, y0: cam.y, logZ0: Math.log(cam.zoom),
+      x1: targetX, y1: targetY, logZ1: Math.log(clamp(targetZoom, MIN_ZOOM, MAX_ZOOM)),
+      onDone
+    };
+    updateHUD(); requestRender();
+  }
+
+  function flyToSegment(seg, durationMs = 3100, toastMs = 4200) {
+    if (!seg) return;
+    stopAuto();
+    spot.x = stageW * 0.5; spot.y = stageH * 0.5;
+    setPoeticLine(`"${seg.langEn}" — every language says your name.`);
+    setActiveChapterBtn("word");
+    selectSegment(seg, 8500);
+    glideTo(seg.x + seg.w * 0.5, seg.y, clamp((stageW * 0.72) / Math.max(1, seg.w * baseScale), 4.0, 22.0), durationMs, () => showToast(seg, toastMs));
+  }
+
+  function goToPreset(name, fromAuto = false) {
+    const p = PRESETS[name]; if (!p) return;
+    if (!fromAuto && autoActive) stopAuto();
+    setActiveChapterBtn(name); setPoeticLine(p.line);
+    if (!autoActive) { spot.x = stageW * 0.5; spot.y = name === "portrait" ? fitCenterY * 0.96 : stageH * 0.5; }
+    const hold = name === "word" ? 3100 : name === "portrait" ? 2000 : 2500;
+    if (fromAuto) { autoChapterStart = performance.now(); autoChapterDur = p.duration + hold; }
+    glideTo(p.x * WORLD_W, p.y * WORLD_H, p.zoom, p.duration, () => {
+      if (name === "word") {
+        let seg = heroBanglaSeg;
+        if (fromAuto) {
+          const entry = langFirstSeg[autoWordShowcase[autoLoopCount % autoWordShowcase.length]];
+          if (entry && entry.seg) seg = entry.seg;
+        }
+        if (seg) { selectSegment(seg, fromAuto ? 3200 : 6500); showToast(seg, fromAuto ? 2900 : 4000); }
+      }
+      if (fromAuto && autoActive) {
+        autoTimer = setTimeout(() => {
+          if (!autoActive) return;
+          autoIdx = (autoIdx + 1) % autoOrder.length;
+          if (autoIdx === 0) autoLoopCount++;
+          goToPreset(autoOrder[autoIdx], true);
+        }, hold);
+      }
+    });
+  }
+
+  function playBuild() {
+    stopAuto(); tween = null; selectedSeg = null;
+    cam.x = WORLD_W * 0.5; cam.y = WORLD_H * 0.5; cam.zoom = 1.0;
+    setActiveChapterBtn("portrait"); setPoeticLine(PRESETS.portrait.line);
+    spot.x = stageW * 0.5; spot.y = fitCenterY * 0.94;
+    buildAnim = { start: performance.now(), dur: 4400, progress: 0 };
+    updateHUD(); requestRender();
+  }
+
+  function startAuto() {
+    autoActive = true; btnAuto.classList.add("active"); btnAuto.textContent = "❚❚ Pause";
+    tourProgress.classList.add("active"); autoIdx = 1;
+    goToPreset(autoOrder[autoIdx], true);
+  }
+  function stopAuto() {
+    autoActive = false; clearTimeout(autoTimer);
+    tourProgress.classList.remove("active"); tourFill.style.width = "0%";
+    btnAuto.classList.remove("active"); btnAuto.textContent = "▶ Auto";
+    updateHUD();
+  }
+
+  function findPhraseAt(sx, sy) {
+    const wx = screenToWorldX(sx), wy = screenToWorldY(sy);
+    const r = Math.floor(wy / ROW_H);
+    if (r < 0 || r >= rowsData.length) return null;
+    const row = rowsData[r];
+    for (let i = 0; i < row.length; i++) {
+      if (wx >= row[i].x - 4 && wx <= row[i].x + row[i].w + 4) return row[i];
+    }
+    return null;
+  }
+
+  /* MULTI-TOUCH GESTURES */
+  const pointers = new Map();
+  let lastPinchDist = 0, lastTapTime = 0, lastTapPos = { x: 0, y: 0 };
+  let movedDist = 0, hadMultiTouch = false, lastSparkTime = 0;
+
+  canvas.addEventListener("pointerdown", (e) => {
+    if (!ready) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointerNorm.x = e.clientX / Math.max(1, stageW); pointerNorm.y = e.clientY / Math.max(1, stageH);
+    if (autoActive) stopAuto();
+    tween = null;
+    if (pointers.size === 1) {
+      movedDist = 0; hadMultiTouch = false;
+      if (interactMode === "spot") { spot.x = e.clientX; spot.y = e.clientY; requestRender(); }
+    } else if (pointers.size === 2) {
+      hadMultiTouch = true;
+      const [a, b] = Array.from(pointers.values());
+      lastPinchDist = Math.hypot(b.x - a.x, b.y - a.y);
+    }
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    pointerNorm.x = e.clientX / Math.max(1, stageW); pointerNorm.y = e.clientY / Math.max(1, stageH);
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 1) {
+      movedDist += Math.hypot(dx, dy);
+      if (interactMode === "pan") {
+        cam.x -= dx / getScale(); cam.y -= dy / getScale(); clampCamera();
+        spot.x = stageW * 0.5; spot.y = getCenterY();
+      } else {
+        spot.x = e.clientX; spot.y = e.clientY;
+        const t = performance.now();
+        if (dustEnabled && t - lastSparkTime > 38) { lastSparkTime = t; spawnSparkle(e.clientX, e.clientY, dx * 0.8, dy * 0.8); }
+      }
+      requestRender();
+    } else if (pointers.size === 2) {
+      hadMultiTouch = true;
+      const [a, b] = Array.from(pointers.values());
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const midX = (a.x + b.x) * 0.5, midY = (a.y + b.y) * 0.5;
+      if (lastPinchDist > 8) {
+        const beforeWX = screenToWorldX(midX), beforeWY = screenToWorldY(midY);
+        cam.zoom = clamp(cam.zoom * (dist / lastPinchDist), MIN_ZOOM, MAX_ZOOM);
+        cam.x = beforeWX - (midX - stageW * 0.5) / getScale();
+        cam.y = beforeWY - (midY - getCenterY()) / getScale();
+        clampCamera(); spot.x = midX; spot.y = midY; updateHUD(); requestRender();
+      }
+      lastPinchDist = dist;
+    }
+  });
+
+  function onPointerUp(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) lastPinchDist = 0;
+    if (pointers.size === 0 && !hadMultiTouch && movedDist < 11) {
+      const now = performance.now();
+      spawnRipple(e.clientX, e.clientY, cam.zoom > 2.2 ? 48 : 68); requestRender();
+      if (now - lastTapTime < 300 && Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y) < 36) {
+        lastTapTime = 0;
+        if (cam.zoom > 1.8) goToPreset("portrait");
+        else {
+          const wx = screenToWorldX(e.clientX), wy = screenToWorldY(e.clientY);
+          spot.x = stageW * 0.5; spot.y = stageH * 0.5;
+          setPoeticLine("closer still, just for you, Nijum.");
+          glideTo(wx, wy, 5.4, 2400);
+        }
+      } else {
+        lastTapTime = now; lastTapPos = { x: e.clientX, y: e.clientY };
+        if (cinemaMode) {
+          btnExitCinema.classList.add("visible"); btnExitCinema.classList.remove("subtle");
+          clearTimeout(cinemaHintTimer);
+          cinemaHintTimer = setTimeout(() => { btnExitCinema.classList.remove("visible"); btnExitCinema.classList.add("subtle"); }, 2600);
+        } else if (cam.zoom > 2.0) {
+          const seg = findPhraseAt(e.clientX, e.clientY);
+          if (seg) { selectSegment(seg, 7500); showToast(seg, 3800); }
+        }
+      }
+    }
+  }
+  canvas.addEventListener("pointerup", onPointerUp);
+  canvas.addEventListener("pointercancel", onPointerUp);
+
+  canvas.addEventListener("wheel", (e) => {
+    if (!ready) return;
+    e.preventDefault(); if (autoActive) stopAuto(); tween = null;
+    const beforeWX = screenToWorldX(e.clientX), beforeWY = screenToWorldY(e.clientY);
+    cam.zoom = clamp(cam.zoom * (e.deltaY < 0 ? 1.14 : 0.88), MIN_ZOOM, MAX_ZOOM);
+    cam.x = beforeWX - (e.clientX - stageW * 0.5) / getScale();
+    cam.y = beforeWY - (e.clientY - getCenterY()) / getScale();
+    clampCamera(); updateHUD(); requestRender();
+  }, { passive: false });
+
+  /* MODALS, LOOKS, ATLAS, LETTER, WALLPAPER */
+  function setVisualMode(mode) {
+    if (!LOOK_ORDER.includes(mode)) return;
+    visualMode = mode; if (ready) buildTextCache(); updateHUD(); requestRender();
+  }
+  function cycleVisualMode() { setVisualMode(LOOK_ORDER[(LOOK_ORDER.indexOf(visualMode) + 1) % LOOK_ORDER.length]); }
+  function setSpotStyle(style) {
+    spotStyle = style;
+    spotStyleChips.forEach(c => c.classList.toggle("active", c.dataset.sstyle === style));
+    spotStyleLabel.textContent = style === "circle" ? "reveal" : style === "heart" ? "heart" : "loupe";
+    if (style === "heart") rebuildHeartMask();
+    updateHint(); requestRender();
+  }
+
+  function openModal(el) { el.classList.add("open"); }
+  function closeModal(el) { el.classList.remove("open"); }
+  function closeAllModals() { [studioModal, langModal, letterModal, snapModal].forEach(closeModal); }
+  document.querySelectorAll("[data-close]").forEach(btn => btn.addEventListener("click", () => closeModal(document.getElementById(btn.dataset.close))));
+  [studioModal, langModal, letterModal, snapModal].forEach(b => b.addEventListener("click", (e) => { if (e.target === b) closeModal(b); }));
+
+  function setCinemaMode(on) {
+    cinemaMode = on; document.body.classList.toggle("cinema-mode", on); clearTimeout(cinemaHintTimer);
+    if (on) {
+      closeAllModals(); btnExitCinema.classList.add("visible"); btnExitCinema.classList.remove("subtle");
+      cinemaHintTimer = setTimeout(() => { btnExitCinema.classList.remove("visible"); btnExitCinema.classList.add("subtle"); }, 2400);
+    } else btnExitCinema.classList.remove("visible", "subtle");
+  }
+
+  function renderLanguageList(query = "") {
+    const q = query.trim().toLowerCase();
+    const frag = document.createDocumentFragment();
+    let count = 0;
+    for (let i = 0; i < LANGUAGES.length; i++) {
+      const [en, nat, phrase, rom] = LANGUAGES[i];
+      if (q && !(en.toLowerCase().includes(q) || nat.toLowerCase().includes(q) || phrase.toLowerCase().includes(q) || rom.toLowerCase().includes(q))) continue;
+      count++;
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "lang-item";
+      btn.innerHTML = `<div class="li-head"><span>${nat} · ${en.toUpperCase()}</span><span>#${String(i + 1).padStart(2, "0")}/92 ↗</span></div><div class="li-phrase"></div>${rom ? `<div class="li-rom"></div>` : ""}`;
+      btn.querySelector(".li-phrase").textContent = phrase;
+      if (rom) btn.querySelector(".li-rom").textContent = rom;
+      btn.addEventListener("click", () => { closeModal(langModal); const rec = langFirstSeg[i]; if (rec && rec.seg) flyToSegment(rec.seg); });
+      frag.appendChild(btn);
+    }
+    langList.innerHTML = "";
+    if (!count) {
+      const empty = document.createElement("div"); empty.className = "overlay-sub"; empty.style.padding = "18px 4px";
+      empty.textContent = `No language matched "${query}"`; langList.appendChild(empty);
+    } else langList.appendChild(frag);
+  }
+
+  function openLanguageAtlas() { closeAllModals(); langSearch.value = ""; renderLanguageList(""); openModal(langModal); setTimeout(() => langSearch.focus(), 220); }
+
+  function buildLetterDOM() {
+    letterBody.innerHTML = "";
+    const h = document.createElement("div"); h.className = "letter-heading"; h.textContent = LETTER_TITLE; letterBody.appendChild(h);
+    for (const p of LETTER_PARAGRAPHS) { const el = document.createElement("div"); el.className = "letter-para"; el.textContent = p; letterBody.appendChild(el); }
+    const sig = document.createElement("div"); sig.className = "letter-sign"; sig.textContent = LETTER_SIGN; letterBody.appendChild(sig);
+  }
+  function openLetterModal() { closeAllModals(); btnLetter.classList.remove("has-dot"); openModal(letterModal); }
+  btnBreakSeal.addEventListener("click", () => {
+    if (sealOpened) return;
+    sealOpened = true; waxStage.style.display = "none"; letterBody.classList.add("open");
+    const paras = Array.from(letterBody.querySelectorAll(".letter-para"));
+    paras.forEach((p, idx) => setTimeout(() => p.classList.add("in"), 180 + idx * 420));
+    const sig = letterBody.querySelector(".letter-sign");
+    if (sig) setTimeout(() => sig.classList.add("in"), 260 + paras.length * 420);
+  });
+
+  function generateWallpaperCard() {
+    if (!ready) return;
+    const W = 1080, H = 1920;
+    const out = document.createElement("canvas"); out.width = W; out.height = H;
+    const o = out.getContext("2d");
+
+    const bg = o.createRadialGradient(W * 0.5, H * 0.44, 60, W * 0.5, H * 0.46, H * 0.65);
+    bg.addColorStop(0, "#240e1a"); bg.addColorStop(0.55, "#09050b"); bg.addColorStop(1, "#040206");
+    o.fillStyle = bg; o.fillRect(0, 0, W, H);
+
+    const rng = mulberry32(7711);
+    for (let i = 0; i < 65; i++) {
+      o.fillStyle = rng() < 0.45 ? `rgba(255,156,198,${(0.18 + rng() * 0.35).toFixed(2)})` : `rgba(255,244,248,${(0.14 + rng() * 0.32).toFixed(2)})`;
+      o.beginPath(); o.arc(rng() * W, rng() * H, 1 + rng() * 2.4, 0, Math.PI * 2); o.fill();
+    }
+
+    const pW = 940, pH = Math.round(pW * (WORLD_H / WORLD_W));
+    const pX = (W - pW) * 0.5, pY = Math.round(H * 0.46 - pH * 0.5), k = pW / WORLD_W;
+    const pC = document.createElement("canvas"); pC.width = pW; pC.height = pH;
+    const pg = pC.getContext("2d");
+    pg.fillStyle = "#ffffff"; pg.textBaseline = "middle"; pg.textAlign = "left"; pg.direction = "ltr";
+    pg.font = `500 ${(FONT_SIZE * k).toFixed(2)}px ${FONT_STACK}`;
+    const dotR = Math.max(0.8, 0.65 * k);
+    for (let r = 0; r < rowsData.length; r++) {
+      for (const seg of rowsData[r]) { pg.fillText(seg.text, seg.x * k, seg.y * k); pg.fillRect(seg.dotX * k - dotR, seg.y * k - dotR, dotR * 2, dotR * 2); }
+    }
+    pg.globalCompositeOperation = "source-in";
+    pg.drawImage(getActiveBasePhoto(), 0, 0, pW, pH);
+
+    if (visualMode === "spot" || visualMode === "rose" || visualMode === "sepia") {
+      const sp = document.createElement("canvas"); sp.width = pW; sp.height = pH;
+      const sg = sp.getContext("2d");
+      sg.drawImage(colorPhoto, 0, 0, pW, pH);
+      sg.globalCompositeOperation = "destination-in";
+      if (spotStyle === "heart") {
+        drawHeartMaskOnto(sg, pW * 0.46, pH * 0.45, pW * 0.44, 1);
+      } else {
+        const rad = sg.createRadialGradient(pW * 0.46, pH * 0.46, 30, pW * 0.46, pH * 0.46, pW * 0.44);
+        rad.addColorStop(0, "rgba(0,0,0,1)"); rad.addColorStop(0.55, "rgba(0,0,0,0.72)"); rad.addColorStop(1, "rgba(0,0,0,0)");
+        sg.fillStyle = rad; sg.fillRect(0, 0, pW, pH);
+      }
+      pg.globalCompositeOperation = "source-atop";
+      pg.drawImage(sp, 0, 0);
+    }
+    o.drawImage(pC, pX, pY);
+
+    o.strokeStyle = "rgba(244, 237, 242, 0.36)"; o.lineWidth = 3;
+    const m = 42, b = 34;
+    o.beginPath();
+    o.moveTo(m, m + b); o.lineTo(m, m); o.lineTo(m + b, m);
+    o.moveTo(W - m - b, m); o.lineTo(W - m, m); o.lineTo(W - m, m + b);
+    o.moveTo(m, H - m - b); o.lineTo(m, H - m); o.lineTo(m + b, H - m);
+    o.moveTo(W - m - b, H - m); o.lineTo(W - m, H - m); o.lineTo(W - m, H - m - b);
+    o.stroke();
+
+    o.textAlign = "center";
+    o.fillStyle = "rgba(255, 198, 222, 0.88)"; o.font = `600 22px ${FONT_STACK}`;
+    o.fillText("LOVE_LETTER  ·  NIJUM", W * 0.5, 128);
+    o.fillStyle = "rgba(244, 237, 242, 0.52)"; o.font = `400 18px ${FONT_STACK}`;
+    o.fillText(`92 LANGUAGES  ·  ${totalWords.toLocaleString()} WORDS`, W * 0.5, 166);
+    o.fillStyle = "rgba(255, 246, 250, 0.96)"; o.font = `italic 500 46px "Cormorant Garamond", Georgia, serif`;
+    o.fillText(poeticLine.textContent || PRESETS.portrait.line, W * 0.5, pY + pH + 108);
+    o.fillStyle = "rgba(255, 158, 192, 0.78)"; o.font = `500 22px ${FONT_STACK}`;
+    o.fillText("আমি তোমাকে ভালোবাসি, নিজুম", W * 0.5, pY + pH + 168);
+
+    out.toBlob((blob) => {
+      if (!blob) { showNotice("EXPORT", "Could not render wallpaper", "", 2800); return; }
+      if (snapUrl) URL.revokeObjectURL(snapUrl);
+      snapBlob = blob; snapUrl = URL.createObjectURL(blob); snapPreviewImg.src = snapUrl;
+      closeAllModals(); openModal(snapModal);
+    }, "image/png");
+  }
+
+  /* WIRE EVENTS */
+  chapterBtns.forEach(btn => btn.addEventListener("click", () => goToPreset(btn.dataset.preset)));
+  btnBuild.addEventListener("click", playBuild);
+  btnAuto.addEventListener("click", () => (autoActive ? stopAuto() : startAuto()));
+  btnSpot.addEventListener("click", cycleVisualMode);
+  modeChip.addEventListener("click", cycleVisualMode);
+  btnTouch.addEventListener("click", () => {
+    interactMode = interactMode === "spot" ? "pan" : "spot";
+    btnTouch.classList.toggle("pan-active", interactMode === "pan");
+    btnTouch.textContent = interactMode === "pan" ? "✋ Pan" : "Touch";
+    updateHint();
+  });
+  btnZoomIn.addEventListener("click", () => { if (autoActive) stopAuto(); glideTo(cam.x, cam.y, clamp(cam.zoom * 1.85, MIN_ZOOM, MAX_ZOOM), 1400); });
+  btnZoomOut.addEventListener("click", () => {
+    if (autoActive) stopAuto();
+    const target = clamp(cam.zoom / 1.85, MIN_ZOOM, MAX_ZOOM);
+    glideTo(target <= 1.05 ? WORLD_W * 0.5 : cam.x, target <= 1.05 ? WORLD_H * 0.5 : cam.y, target, 1400);
+  });
+
+  btnStudio.addEventListener("click", () => { closeAllModals(); openModal(studioModal); });
+  btnLetter.addEventListener("click", openLetterModal);
+  openLangsLink.addEventListener("click", openLanguageAtlas);
+  btnExitCinema.addEventListener("click", () => setCinemaMode(false));
+
+  lookChips.forEach(chip => chip.addEventListener("click", () => setVisualMode(chip.dataset.look)));
+  spotStyleChips.forEach(chip => chip.addEventListener("click", () => setSpotStyle(chip.dataset.sstyle)));
+  spotSizeSlider.addEventListener("input", () => {
+    spotScalePct = Number(spotSizeSlider.value); spotSizeVal.textContent = `${spotScalePct}%`;
+    updateSpotRadius(); requestRender();
+  });
+
+  togDust.addEventListener("click", () => { dustEnabled = !dustEnabled; togDust.classList.toggle("active", dustEnabled); requestRender(); });
+  togGrain.addEventListener("click", () => { grainEnabled = !grainEnabled; togGrain.classList.toggle("active", grainEnabled); grainLayer.classList.toggle("off", !grainEnabled); });
+  togBeat.addEventListener("click", () => { beatEnabled = !beatEnabled; togBeat.classList.toggle("active", beatEnabled); if (!beatEnabled) document.documentElement.style.setProperty("--beat", "0"); requestRender(); });
+
+  volSlider.addEventListener("input", () => {
+    currentVolume = Number(volSlider.value) / 100; volVal.textContent = `${volSlider.value}%`;
+    if (audioEnabled && !bgAudio.paused) setInstantVolume(currentVolume);
+  });
+
+  function toggleAudio() {
+    if (!AUDIO_SRC && !localAudioUrl) { showNotice("AUDIO", "Set AUDIO_SRC filename in index.html", "", 2800); return; }
+    if (audioMissing && !localAudioUrl) { showNotice("AUDIO", `Upload ${AUDIO_SRC} in same folder`, "", 3200); return; }
+    if (audioEnabled && !bgAudio.paused) pauseAudioPlayback(true); else startAudioPlayback();
+  }
+  audioChip.addEventListener("click", toggleAudio);
+  studioAudioToggle.addEventListener("click", toggleAudio);
+  studioAudioRestart.addEventListener("click", () => {
+    if (audioMissing && !localAudioUrl) return;
+    try { bgAudio.currentTime = AUDIO_START || 0; } catch (_) {}
+    if (!audioEnabled || bgAudio.paused) startAudioPlayback();
+  });
+
+  btnPickAudio.addEventListener("click", () => audioFileInput.click());
+  audioFileInput.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    if (localAudioUrl) URL.revokeObjectURL(localAudioUrl);
+    localAudioUrl = URL.createObjectURL(f); audioMissing = false; appliedAudioStart = false;
+    bgAudio.src = localAudioUrl; bgAudio.loop = AUDIO_LOOP; startAudioPlayback();
+    showNotice("AUDIO", `Loaded ${f.name}`, "", 2600);
+  });
+
+  actLangs.addEventListener("click", openLanguageAtlas);
+  actLetter.addEventListener("click", openLetterModal);
+  actSaveCard.addEventListener("click", generateWallpaperCard);
+  actCinema.addEventListener("click", () => setCinemaMode(true));
+  langSearch.addEventListener("input", () => renderLanguageList(langSearch.value));
+
+  btnSnapDownload.addEventListener("click", () => {
+    if (!snapUrl) return;
+    const a = document.createElement("a"); a.href = snapUrl; a.download = "LOVE_LETTER_Nijum.png";
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  btnSnapShare.addEventListener("click", async () => {
+    if (!snapBlob) return;
+    const file = new File([snapBlob], "LOVE_LETTER_Nijum.png", { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: "For Nijum · 92 Languages" }); return; } catch (_) {}
+    }
+    showNotice("SHARE", "Use Download PNG or long-press image", "", 2800);
+  });
+
+  btnPickPhoto.addEventListener("click", () => photoFileInput.click());
+  photoFileInput.addEventListener("change", (e) => {
+    const f = e.target.files && e.target.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const localImg = new Image();
+      localImg.onload = () => { btnPickPhoto.classList.add("hidden"); initWithImage(localImg); };
+      localImg.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+      if (e.key === "Escape") closeAllModals();
+      return;
+    }
+    if (readyToEnter && !entered && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); enterExperience(); return; }
+    if (e.key === "Escape") { closeAllModals(); if (cinemaMode) setCinemaMode(false); return; }
+    if (!entered) return;
+    const k = e.key.toLowerCase();
+    if (k === " ") { e.preventDefault(); autoActive ? stopAuto() : startAuto(); }
+    else if (k === "m") toggleAudio();
+    else if (k === "c") cycleVisualMode();
+    else if (k === "h") setCinemaMode(!cinemaMode);
+    else if (k === "r") playBuild();
+    else if (k === "l") openLanguageAtlas();
+    else if (k === "+" || k === "=") btnZoomIn.click();
+    else if (k === "-") btnZoomOut.click();
+    else if (k === "1") goToPreset("word");
+    else if (k === "2") goToPreset("portrait");
+    else if (k === "3") goToPreset("eye");
+    else if (k === "4") goToPreset("lips");
+    else if (k === "5") goToPreset("cheek");
+    else if (k === "6") goToPreset("hair");
+  });
+
+  const coverSamples = [0, 1, 17, 61, 60, 4, 18, 23, 33, 2];
+  function startCoverCycler() {
+    clearInterval(previewTimer); overlayPreview.classList.remove("hidden");
+    overlayPreview.textContent = LANGUAGES[0][2];
+    previewTimer = setInterval(() => {
+      const idx = coverSamples[coverPreviewIdx++ % coverSamples.length];
+      overlayPreview.classList.add("fade");
+      setTimeout(() => { overlayPreview.textContent = LANGUAGES[idx][2]; overlayPreview.classList.remove("fade"); }, 360);
+    }, 2400);
+  }
+
+  function enterExperience() {
+    if (!readyToEnter || entered) return;
+    entered = true; clearInterval(previewTimer); startAudioPlayback();
+    startTime = performance.now(); lastSecond = -1;
+    overlay.classList.add("hide"); setTimeout(() => { overlay.style.display = "none"; }, 650);
+    playBuild();
+    if (AUDIO_SRC && audioMissing && !localAudioUrl) {
+      setTimeout(() => showNotice("AUDIO", `${AUDIO_SRC} not found — visual mode`, "", 3400), 700);
+    }
+  }
+  btnEnter.addEventListener("click", (e) => { e.stopPropagation(); enterExperience(); });
+  overlay.addEventListener("click", (e) => {
+    if (e.target === btnPickPhoto || e.target === photoFileInput) return;
+    if (readyToEnter && !entered) enterExperience();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) {
+      wasAudioPlayingBeforeHide = Boolean((AUDIO_SRC || localAudioUrl) && !audioMissing && audioEnabled && !bgAudio.paused);
+      if (wasAudioPlayingBeforeHide) { clearAudioFade(); bgAudio.pause(); }
+    } else if (entered) {
+      if (wasAudioPlayingBeforeHide && audioEnabled && !audioMissing) startAudioPlayback();
+      requestRender();
+    }
+  });
+  window.addEventListener("resize", updateLayout);
+
+  if (AUDIO_SRC) {
+    bgAudio.loop = AUDIO_LOOP; bgAudio.src = AUDIO_SRC;
+    bgAudio.addEventListener("loadedmetadata", applyAudioStart);
+    bgAudio.addEventListener("play", () => { updateAudioChip(); requestRender(); });
+    bgAudio.addEventListener("pause", updateAudioChip);
+    bgAudio.addEventListener("error", () => {
+      if (!audioMissing && !localAudioUrl) {
+        audioMissing = true; audioEnabled = false; updateAudioChip();
+        if (entered) showNotice("AUDIO", `${AUDIO_SRC} not found — visual mode`, "", 3400);
+      }
+    });
+  }
+  volSlider.value = String(Math.round(currentVolume * 100));
+  volVal.textContent = `${Math.round(currentVolume * 100)}%`;
+  updateAudioChip(); initFilmGrain(); initStars(); buildLetterDOM();
+
+  function initWithImage(img) {
+    buildPhotoBuffers(img); updateLayout(); buildTextLayout(); buildTextCache();
+    cam.x = WORLD_W * 0.5; cam.y = WORLD_H * 0.5; cam.zoom = 1.0;
+    spot.x = stageW * 0.5; spot.y = fitCenterY * 0.94;
+    ready = true; renderFrame(); renderAtmosphere(performance.now(), 0.016);
+    readyToEnter = true; loaderRing.style.display = "none"; overlay.classList.add("ready");
+    overlayTitle.textContent = "A letter in 92 languages for Nijum";
+    overlaySub.textContent = AUDIO_SRC ? "best with sound · tap anywhere to begin" : "tap anywhere to begin";
+    btnEnter.textContent = AUDIO_SRC ? "Tap to Open · ♪" : "Tap to Open";
+    btnEnter.classList.remove("hidden");
+    startCoverCycler(); requestRender();
+  }
+
+  const img = new Image();
+  img.onload = () => {
+    try { initWithImage(img); }
+    catch (err) {
+      loaderRing.style.display = "none"; overlayTitle.textContent = "Could not render portrait";
+      overlaySub.textContent = err.message || "Please try resizing photo.jpg under 1400px.";
+      btnPickPhoto.classList.remove("hidden");
+    }
+  };
+  img.onerror = () => {
+    loaderRing.style.display = "none"; overlayTitle.textContent = "photo.jpg not found";
+    overlaySub.textContent = "Keep photo.jpg (exact lowercase) in the same folder as index.html, or preview a photo right now:";
+    btnPickPhoto.classList.remove("hidden");
+  };
+  img.src = PHOTO_SRC;
+})();
+</script>
+</body>
+</html>
