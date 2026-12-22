@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#050307" />
+<title>LOVE_LETTER · Nijum</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
+<style>
+  :root {
+    --bg: #050307;
+    --ink: #f5eff3;
+    --muted: rgba(245, 239, 243, 0.56);
+    --rose: #ff7aa8;
+    --rose-soft: rgba(255, 122, 168, 0.18);
+    --rose-border: rgba(255, 122, 168, 0.56);
+    --glass: rgba(12, 8, 16, 0.90);
+    --line: rgba(255, 255, 255, 0.13);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace;
+    --serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    position: fixed;
+    inset: 0;
+  }
+
+  .stage-bg {
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(66% 44% at 50% 48%, rgba(110, 38, 68, 0.11), rgba(5, 3, 7, 0) 74%),
+      var(--bg);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  canvas#view {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+    touch-action: none;
+    cursor: grab;
+  }
+  canvas#view:active {
+    cursor: grabbing;
+  }
+
+  .bracket {
+    position: fixed;
+    width: 16px;
+    height: 16px;
+    border-color: rgba(245, 239, 243, 0.30);
+    border-style: solid;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .bracket.tl { top: max(10px, env(safe-area-inset-top)); left: 10px; border-width: 1.5px 0 0 1.5px; }
+  .bracket.tr { top: max(10px, env(safe-area-inset-top)); right: 10px; border-width: 1.5px 1.5px 0 0; }
+  .bracket.bl { bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; border-width: 0 0 1.5px 1.5px; }
+  .bracket.br { bottom: max(10px, env(safe-area-inset-bottom)); right: 10px; border-width: 0 1.5px 1.5px 0; }
+
+  .top-hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    padding: max(16px, calc(env(safe-area-inset-top) + 8px)) 18px 24px;
+    background: linear-gradient(to bottom, rgba(5, 3, 7, 0.94) 0%, rgba(5, 3, 7, 0.72) 60%, rgba(5, 3, 7, 0) 100%);
+    pointer-events: none;
+  }
+
+  .hud-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    font-family: var(--mono);
+    font-size: clamp(9.5px, 2.7vw, 10.5px);
+    letter-spacing: 0.07em;
+    line-height: 1.45;
+  }
+
+  .hud-left strong { color: var(--ink); font-weight: 600; }
+  .hud-left .sub { color: var(--muted); }
+
+  .hud-right {
+    text-align: right;
+    pointer-events: auto;
+    flex-shrink: 0;
+  }
+
+  .status-line {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: rgba(255, 200, 220, 0.94);
+    font-weight: 600;
+  }
+
+  .dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--rose);
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 0.95; }
+    50% { transform: scale(0.72); opacity: 0.38; }
+  }
+
+  .mode-chip {
+    display: inline-block;
+    margin-top: 2px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: rgba(16, 11, 20, 0.88);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+  }
+  .mode-chip:active { border-color: var(--rose-border); color: var(--ink); }
+
+  .poetic-line {
+    margin-top: 8px;
+    text-align: center;
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(19px, 5vw, 25px);
+    letter-spacing: 0.015em;
+    color: rgba(255, 248, 251, 0.96);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92);
+    transition: opacity 0.35s ease;
+    min-height: 1.3em;
+  }
+  .poetic-line.fade { opacity: 0; }
+
+  .lang-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 124px);
+    transform: translate(-50%, 8px);
+    max-width: calc(100vw - 26px);
+    padding: 7px 14px;
+    border-radius: 999px;
+    background: rgba(14, 10, 18, 0.95);
+    border: 1px solid rgba(255, 122, 168, 0.44);
+    color: var(--ink);
+    font-size: 12px;
+    line-height: 1.35;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 7;
+    transition: opacity 0.28s ease, transform 0.28s ease;
+  }
+  .lang-toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .lang-toast .lname {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.08em;
+    color: #ff9ec0;
+    text-transform: uppercase;
+    margin-right: 7px;
+  }
+
+  .bottom-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    padding: 24px 10px max(14px, calc(env(safe-area-inset-bottom) + 8px));
+    background: linear-gradient(to top, rgba(5, 3, 7, 0.98) 0%, rgba(5, 3, 7, 0.88) 65%, rgba(5, 3, 7, 0) 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .hint-line {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.07em;
+    color: rgba(245, 239, 243, 0.50);
+    text-align: center;
+  }
+
+  .chapter-bar {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px;
+  }
+
+  .chapter-btn {
+    background: none;
+    border: none;
+    color: rgba(245, 239, 243, 0.48);
+    font-family: var(--mono);
+    font-size: clamp(8.5px, 2.5vw, 10.5px);
+    letter-spacing: clamp(0.04em, 0.8vw, 0.10em);
+    padding: 5px 3px 4px;
+    border-bottom: 1.5px solid transparent;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.22s ease, border-color 0.22s ease;
+  }
+  .chapter-btn.active { color: #ffffff; border-bottom-color: var(--rose); }
+  .chapter-btn:active { color: #ffd0e2; }
+
+  .pill-dock {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    padding: 4px 5px;
+    border-radius: 999px;
+    background: var(--glass);
+    border: 1px solid var(--line);
+  }
+
+  .ctrl-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 32px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(245, 239, 243, 0.88);
+    font-size: clamp(9.5px, 2.7vw, 11px);
+    font-weight: 500;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .ctrl-btn.active {
+    background: var(--rose-soft);
+    border-color: var(--rose-border);
+    color: #ffd7e6;
+  }
+  .ctrl-btn.pan-active {
+    background: rgba(255, 179, 92, 0.18);
+    border-color: rgba(255, 179, 92, 0.56);
+    color: #ffdca8;
+  }
+  .ctrl-btn:active { transform: scale(0.95); }
+
+  .icon-btn {
+    flex: 0 0 30px;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+  }
+  .icon-btn:active { background: rgba(255, 255, 255, 0.16); transform: scale(0.93); }
+  .icon-btn.audio-on {
+    background: var(--rose-soft);
+    border-color: var(--rose-border);
+    color: #ffd7e6;
+  }
+  .icon-btn.audio-missing {
+    opacity: 0.42;
+  }
+
+  .eq-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 1.5px;
+    height: 11px;
+  }
+  .eq-bars span {
+    width: 2px;
+    background: currentColor;
+    border-radius: 1px;
+    height: 4px;
+  }
+  .icon-btn.audio-on .eq-bars span:nth-child(1) { animation: eq 0.72s ease-in-out infinite; }
+  .icon-btn.audio-on .eq-bars span:nth-child(2) { animation: eq 0.58s ease-in-out infinite 0.14s; height: 10px; }
+  .icon-btn.audio-on .eq-bars span:nth-child(3) { animation: eq 0.80s ease-in-out infinite 0.26s; height: 6px; }
+  .icon-btn:not(.audio-on) .eq-bars { opacity: 0.55; }
+  .icon-btn:not(.audio-on) .eq-bars span { height: 2.5px; }
+  @keyframes eq {
+    0%, 100% { height: 3px; }
+    50% { height: 11px; }
+  }
+
+  /* Loading & Tap-to-Open Veil (unlocks mobile audio cleanly) */
+  .overlay-msg {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: radial-gradient(75% 55% at 50% 46%, rgba(86, 26, 52, 0.20), rgba(5, 3, 7, 0.98) 72%), #050307;
+    padding: 28px;
+    text-align: center;
+    transition: opacity 0.55s ease;
+  }
+  .overlay-msg.hide { opacity: 0; pointer-events: none; }
+
+  .loader-ring {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 122, 168, 0.22);
+    border-top-color: var(--rose);
+    animation: spin 0.85s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .overlay-kicker {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.16em;
+    color: rgba(255, 158, 192, 0.82);
+    text-transform: uppercase;
+  }
+  .overlay-title {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(24px, 6.4vw, 31px);
+    color: var(--ink);
+    line-height: 1.25;
+  }
+  .overlay-sub {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    max-width: 300px;
+    line-height: 1.55;
+  }
+  .open-btn {
+    margin-top: 6px;
+    padding: 11px 26px;
+    border-radius: 999px;
+    border: 1px solid var(--rose-border);
+    background: var(--rose-soft);
+    color: #ffe3ee;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.10em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: transform 0.18s ease, background 0.2s ease;
+  }
+  .open-btn:active { transform: scale(0.95); background: rgba(255, 122, 168, 0.30); }
+  .silent-btn {
+    background: none;
+    border: none;
+    color: rgba(245, 239, 243, 0.48);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 6px 12px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="stage-bg"></div>
+<canvas id="view"></canvas>
+
+<div class="bracket tl"></div>
+<div class="bracket tr"></div>
+<div class="bracket bl"></div>
+<div class="bracket br"></div>
+
+<header class="top-hud" id="topHud">
+  <div class="hud-row">
+    <div class="hud-left">
+      <div><strong>LOVE_LETTER.toe</strong> · Nijum</div>
+      <div class="sub" id="statsLine">words — · langs 92</div>
+    </div>
+    <div class="hud-right">
+      <div class="status-line">
+        <span class="dot"></span>
+        <span id="timerLabel">00:00</span> · <span id="statusLabel">READY</span>
+      </div>
+      <div>
+        <button class="mode-chip" id="modeChip" title="Switch color mode">1.0× · b&amp;w+spot</button>
+      </div>
+    </div>
+  </div>
+  <div class="poetic-line" id="poeticLine">...till the letter became you, Nijum.</div>
+</header>
+
+<div class="lang-toast" id="langToast">
+  <span class="lname" id="toastLang">BENGALI</span>
+  <span id="toastText">আমি তোমাকে ভালোবাসি, নিজুম</span>
+</div>
+
+<footer class="bottom-dock" id="bottomDock">
+  <div class="hint-line" id="hintLine">slide for color lens · pinch or double-tap to zoom</div>
+  <nav class="chapter-bar" aria-label="Focus presets">
+    <button class="chapter-btn" data-preset="word">WORD</button>
+    <button class="chapter-btn active" data-preset="portrait">PORTRAIT</button>
+    <button class="chapter-btn" data-preset="eye">EYE</button>
+    <button class="chapter-btn" data-preset="lips">LIPS</button>
+    <button class="chapter-btn" data-preset="cheek">CHEEK</button>
+    <button class="chapter-btn" data-preset="hair">HAIR</button>
+  </nav>
+  <div class="pill-dock">
+    <button class="ctrl-btn" id="btnBuild">↺ Build</button>
+    <button class="ctrl-btn" id="btnAuto">▶ Auto</button>
+    <button class="ctrl-btn active" id="btnSpot">✦ Spot</button>
+    <button class="ctrl-btn" id="btnTouch">Touch</button>
+    <button class="icon-btn" id="btnAudio" aria-label="Toggle music" title="Music">
+      <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+    </button>
+    <button class="icon-btn" id="btnZoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+    <button class="icon-btn" id="btnZoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+  </div>
+</footer>
+
+<div class="overlay-msg" id="overlay">
+  <div class="loader-ring" id="loaderRing"></div>
+  <div class="overlay-kicker hidden" id="overlayKicker">LOVE_LETTER · 92 LANGUAGES</div>
+  <div class="overlay-title" id="overlayTitle">Weaving 7,000+ words for Nijum…</div>
+  <div class="overlay-sub" id="overlaySub">Loading photo.jpg</div>
+  <button class="open-btn hidden" id="openBtn">Tap to Open</button>
+  <button class="silent-btn hidden" id="silentBtn">open silently</button>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* -------------------------------------------------------------
+     CONFIG — Change filenames here if needed
+  ------------------------------------------------------------- */
+  const PHOTO_SRC = "photo.jpg";
+  const AUDIO_SRC = "song.mp3";     // Optional: place song.mp3 beside index.html
+  const AUDIO_MAX_VOL = 0.78;       // Target music volume (0.0 - 1.0)
+
+  const MIN_ZOOM = 1.0;
+  const MAX_ZOOM = 34.0;
+  const WORLD_W = 2000;             // High world scale avoids mobile min-font-size clamping
+  const VECTOR_SWITCH_ZOOM = 2.6;   // <=2.6x uses instant GPU cache blit; >2.6x uses cached vector mask
+  const MAX_DPR = 1.5;              // Capped for rock-solid 60fps on Android GPUs
+  const PHOTO_RES = 960;            // Crisp natural resolution for eye/lip/spot zoom detail
+
+  // Normalized preset coordinates (0..1) — smooth 2.9s - 3.8s cinematic glides
+  const PRESETS = {
+    portrait: { x: 0.50, y: 0.50, zoom: 1.0,  duration: 3400, line: "...till the letter became you, Nijum." },
+    word:     { x: 0.50, y: 0.45, zoom: 18.0, duration: 3800, line: "7,000+ words, 92 languages, all for you." },
+    eye:      { x: 0.37, y: 0.44, zoom: 5.0,  duration: 3100, line: "the eyes I get lost in every single time." },
+    lips:     { x: 0.43, y: 0.62, zoom: 5.6,  duration: 3000, line: "a smile worth ninety-two languages." },
+    cheek:    { x: 0.35, y: 0.55, zoom: 5.0,  duration: 2900, line: "soft warmth, drawn letter by letter." },
+    hair:     { x: 0.65, y: 0.24, zoom: 4.8,  duration: 3100, line: "every little detail glowing just for you." }
+  };
+
+  /* -------------------------------------------------------------
+     92 UNIQUE LANGUAGES — EVERY SINGLE ONE INCLUDES "NIJUM"
+     Format: [English Name, Native Name, Phrase]
+  ------------------------------------------------------------- */
+  const LANGUAGES = [
+    ["Bengali", "বাংলা", "আমি তোমাকে ভালোবাসি, নিজুম"],
+    ["English", "English", "I love you, Nijum"],
+    ["Hindi", "हिन्दी", "मैं तुमसे प्यार करता हूँ, निजुम"],
+    ["Urdu", "اردو", "میں تم سے محبت کرتا ہوں، نیجوم"],
+    ["Arabic", "العربية", "أحبكِ يا نيجوم"],
+    ["Persian", "فارسی", "دوستت دارم، نیجوم"],
+    ["Assamese", "অসমীয়া", "মই তোমাক ভাল পাওঁ, নিজুম"],
+    ["Odia", "ଓଡ଼ିଆ", "ମୁଁ ତୁମକୁ ଭଲପାଏ, ନିଜୁମ"],
+    ["Marathi", "मराठी", "मी तुझ्यावर प्रेम करतो, निजुम"],
+    ["Nepali", "नेपाली", "म तिमीलाई माया गर्छु, निजुम"],
+    ["Punjabi", "ਪੰਜਾਬੀ", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ, ਨਿਜੁਮ"],
+    ["Gujarati", "ગુજરાતી", "હું તને પ્રેમ કરું છું, નિજુમ"],
+    ["Tamil", "தமிழ்", "நான் உன்னை காதலிக்கிறேன், நிஜும்"],
+    ["Telugu", "తెలుగు", "నేను నిన్ను ప్రేమిస్తున్నాను, నిజుమ్"],
+    ["Kannada", "ಕನ್ನಡ", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ, ನಿಜುಮ್"],
+    ["Malayalam", "മലയാളം", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു, നിജും"],
+    ["Sinhala", "සිංහල", "මම ඔයාට ආදරෙයි, නිජුම්"],
+    ["French", "Français", "Je t'aime, Nijum"],
+    ["Spanish", "Español", "Te amo, Nijum"],
+    ["Italian", "Italiano", "Ti amo, Nijum"],
+    ["Portuguese", "Português", "Eu te amo, Nijum"],
+    ["German", "Deutsch", "Ich liebe dich, Nijum"],
+    ["Dutch", "Nederlands", "Ik hou van jou, Nijum"],
+    ["Turkish", "Türkçe", "Seni seviyorum, Nijum"],
+    ["Russian", "Русский", "Я тебя люблю, Ниджум"],
+    ["Ukrainian", "Українська", "Я тебе кохаю, Ніджум"],
+    ["Belarusian", "Беларуская", "Я цябе кахаю, Ніджум"],
+    ["Polish", "Polski", "Kocham cię, Nijum"],
+    ["Czech", "Čeština", "Miluji tě, Nijum"],
+    ["Slovak", "Slovenčina", "Ľúbim ťa, Nijum"],
+    ["Hungarian", "Magyar", "Szeretlek, Nijum"],
+    ["Romanian", "Română", "Te iubesc, Nijum"],
+    ["Bulgarian", "Български", "Обичам те, Ниджум"],
+    ["Greek", "Ελληνικά", "Σ' αγαπώ, Νιτζούμ"],
+    ["Swedish", "Svenska", "Jag älskar dig, Nijum"],
+    ["Norwegian", "Norsk", "Jeg elsker deg, Nijum"],
+    ["Danish", "Dansk", "Jeg elsker dig, Nijum"],
+    ["Finnish", "Suomi", "Minä rakastan sinua, Nijum"],
+    ["Icelandic", "Íslenska", "Ég elska þig, Nijum"],
+    ["Irish", "Gaeilge", "Tá grá agam duit, Nijum"],
+    ["Welsh", "Cymraeg", "Rwy'n dy garu di, Nijum"],
+    ["Scottish Gaelic", "Gàidhlig", "Tha gaol agam ort, Nijum"],
+    ["Catalan", "Català", "T'estimo, Nijum"],
+    ["Basque", "Euskara", "Maite zaitut, Nijum"],
+    ["Galician", "Galego", "Quérote, Nijum"],
+    ["Croatian", "Hrvatski", "Volim te, Nijum"],
+    ["Serbian", "Српски", "Волим те, Ниџум"],
+    ["Afrikaans", "Afrikaans", "Ek het jou lief, Nijum"],
+    ["Slovenian", "Slovenščina", "Ljubim te, Nijum"],
+    ["Macedonian", "Македонски", "Те сакам, Ниџум"],
+    ["Albanian", "Shqip", "Të dua, Nijum"],
+    ["Lithuanian", "Lietuvių", "Aš tave myliu, Nijum"],
+    ["Latvian", "Latviešu", "Es tevi mīlu, Nijum"],
+    ["Estonian", "Eesti", "Ma armastan sind, Nijum"],
+    ["Maltese", "Malti", "Inħobbok, Nijum"],
+    ["Luxembourgish", "Lëtzebuergesch", "Ech hunn dech gär, Nijum"],
+    ["Frisian", "Frysk", "Ik hâld fan dy, Nijum"],
+    ["Corsican", "Corsu", "Ti tengu caru, Nijum"],
+    ["Esperanto", "Esperanto", "Mi amas vin, Nijum"],
+    ["Maori", "Māori", "Aroha ahau ki a koe, Nijum"],
+    ["Japanese", "日本語", "愛してる、ニジュム"],
+    ["Korean", "한국어", "사랑해, 니줌"],
+    ["Chinese (Simplified)", "简体中文", "我爱你，尼朱姆"],
+    ["Chinese (Traditional)", "繁體中文", "我愛你，尼朱姆"],
+    ["Vietnamese", "Tiếng Việt", "Anh yêu em, Nijum"],
+    ["Thai", "ไทย", "ผมรักคุณ นิจูม"],
+    ["Lao", "ລາວ", "ຂ້ອຍຮັກເຈົ້າ, ນິຈຸມ"],
+    ["Khmer", "ខ្មែរ", "ខ្ញុំស្រឡាញ់អ្នក នីជុម"],
+    ["Burmese", "မြန်မာ", "ချစ်တယ် နီဂျွမ်"],
+    ["Indonesian", "Bahasa Indonesia", "Aku cinta kamu, Nijum"],
+    ["Malay", "Bahasa Melayu", "Saya cinta padamu, Nijum"],
+    ["Filipino", "Filipino", "Mahal kita, Nijum"],
+    ["Cebuano", "Cebuano", "Gihigugma tika, Nijum"],
+    ["Javanese", "Basa Jawa", "Aku tresna sampeyan, Nijum"],
+    ["Sundanese", "Basa Sunda", "Abdi bogoh ka anjeun, Nijum"],
+    ["Azerbaijani", "Azərbaycan", "Mən səni sevirəm, Nijum"],
+    ["Uzbek", "Oʻzbek", "Men seni sevaman, Nijum"],
+    ["Kazakh", "Қазақша", "Мен сені жақсы көремін, Ниджум"],
+    ["Mongolian", "Монгол", "Би чамд хайртай, Нижүм"],
+    ["Georgian", "ქართული", "მიყვარხარ, ნიჯუმ"],
+    ["Armenian", "Հայերեն", "Ես քեզ սիրում եմ, Նիջում"],
+    ["Kurdish", "Kurdî", "Ez ji te hez dikim, Nijum"],
+    ["Pashto", "پښتو", "زه تا سره مینه لرم، نیجوم"],
+    ["Hebrew", "עברית", "אני אוהב אותך, ניג׳ום"],
+    ["Swahili", "Kiswahili", "Nakupenda, Nijum"],
+    ["Amharic", "አማርኛ", "እወድሻለሁ, ኒጁም"],
+    ["Somali", "Soomaali", "Waan ku jeclahay, Nijum"],
+    ["Hausa", "Hausa", "Ina son ki, Nijum"],
+    ["Yoruba", "Yorùbá", "Mo nífẹ̀ẹ́ rẹ, Nijum"],
+    ["Igbo", "Igbo", "A hụrụ m gị n'anya, Nijum"],
+    ["Zulu", "isiZulu", "Ngiyakuthanda, Nijum"],
+    ["Hawaiian", "ʻŌlelo Hawaiʻi", "Aloha au iā 'oe, Nijum"]
+  ];
+
+  const RTL_RE = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF]/;
+  const LANG_IS_RTL = LANGUAGES.map(l => RTL_RE.test(l[2]));
+  const FONT_STACK = `"Noto Sans","Noto Sans Bengali","Noto Sans Devanagari","Noto Sans Arabic","Noto Sans JP","Noto Sans KR","Noto Sans SC",system-ui,-apple-system,sans-serif`;
+
+  /* DOM refs */
+  const canvas = document.getElementById("view");
+  const ctx = canvas.getContext("2d", { alpha: true });
+  const topHud = document.getElementById("topHud");
+  const bottomDock = document.getElementById("bottomDock");
+  const statsLine = document.getElementById("statsLine");
+  const timerLabel = document.getElementById("timerLabel");
+  const statusLabel = document.getElementById("statusLabel");
+  const modeChip = document.getElementById("modeChip");
+  const poeticLine = document.getElementById("poeticLine");
+  const hintLine = document.getElementById("hintLine");
+  const langToast = document.getElementById("langToast");
+  const toastLang = document.getElementById("toastLang");
+  const toastText = document.getElementById("toastText");
+
+  const overlay = document.getElementById("overlay");
+  const loaderRing = document.getElementById("loaderRing");
+  const overlayKicker = document.getElementById("overlayKicker");
+  const overlayTitle = document.getElementById("overlayTitle");
+  const overlaySub = document.getElementById("overlaySub");
+  const openBtn = document.getElementById("openBtn");
+  const silentBtn = document.getElementById("silentBtn");
+
+  const btnBuild = document.getElementById("btnBuild");
+  const btnAuto = document.getElementById("btnAuto");
+  const btnSpot = document.getElementById("btnSpot");
+  const btnTouch = document.getElementById("btnTouch");
+  const btnAudio = document.getElementById("btnAudio");
+  const btnZoomIn = document.getElementById("btnZoomIn");
+  const btnZoomOut = document.getElementById("btnZoomOut");
+  const chapterBtns = Array.from(document.querySelectorAll(".chapter-btn"));
+
+  /* Audio engine (graceful fade + fallback if song.mp3 missing) */
+  const audio = new Audio();
+  audio.src = AUDIO_SRC;
+  audio.loop = true;
+  audio.preload = "metadata";
+  audio.setAttribute("playsinline", "");
+  let audioAvailable = true;
+  let audioPlaying = false;
+  let audioFadeTimer = null;
+
+  function setVolumeSafe(v) {
+    try { audio.volume = clamp(v, 0, 1); } catch (_) {}
+  }
+
+  function updateAudioUI() {
+    btnAudio.classList.toggle("audio-on", audioPlaying && audioAvailable);
+    btnAudio.classList.toggle("audio-missing", !audioAvailable);
+  }
+
+  function fadeAudioTo(targetVol, durationMs, pauseAtEnd = false) {
+    clearInterval(audioFadeTimer);
+    let current = 0;
+    try { current = audio.volume; } catch (_) { current = targetVol; }
+    const steps = Math.max(1, Math.round(durationMs / 40));
+    let step = 0;
+    audioFadeTimer = setInterval(() => {
+      step++;
+      const t = step / steps;
+      setVolumeSafe(current + (targetVol - current) * t);
+      if (step >= steps) {
+        clearInterval(audioFadeTimer);
+        if (pauseAtEnd) {
+          audio.pause();
+          audioPlaying = false;
+          updateAudioUI();
+        }
+      }
+    }, 40);
+  }
+
+  function startAudio() {
+    if (!audioAvailable || !AUDIO_SRC) {
+      updateAudioUI();
+      return;
+    }
+    setVolumeSafe(0.02);
+    const p = audio.play();
+    if (p && typeof p.then === "function") {
+      p.then(() => {
+        audioPlaying = true;
+        updateAudioUI();
+        fadeAudioTo(AUDIO_MAX_VOL, 1200, false);
+      }).catch(() => {
+        audioPlaying = false;
+        updateAudioUI();
+      });
+    } else {
+      audioPlaying = !audio.paused;
+      updateAudioUI();
+      fadeAudioTo(AUDIO_MAX_VOL, 1000, false);
+    }
+  }
+
+  function pauseAudio() {
+    if (!audioPlaying) return;
+    fadeAudioTo(0, 320, true);
+  }
+
+  audio.addEventListener("error", () => {
+    audioAvailable = false;
+    audioPlaying = false;
+    updateAudioUI();
+  });
+
+  /* World & offscreen buffers */
+  let WORLD_H = 2500;
+  let NUM_ROWS = 212;
+  let ROW_H = WORLD_H / NUM_ROWS;
+  let FONT_SIZE = 9.55;
+  let rowsData = [];
+  let heroBanglaSeg = null;
+  let totalWords = 0;
+
+  let bwPhoto = null;
+  let colorPhoto = null;
+  let bwTextCache = null;
+  let colorTextCache = null;
+
+  const spotCanvas = document.createElement("canvas");
+  const spotCtx = spotCanvas.getContext("2d");
+
+  // Cached screen-sized vector text alpha mask (eliminates HarfBuzz lag at zoom > 2.6x)
+  const vecMask = document.createElement("canvas");
+  const vecCtx = vecMask.getContext("2d");
+  const vecState = { valid: false, camX: 0, camY: 0, zoom: 1, w: 0, h: 0, dpr: 1 };
+  let settleVecTimer = null;
+
+  /* Viewport / camera state */
+  let stageW = window.innerWidth;
+  let stageH = window.innerHeight;
+  let dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+  let safeTop = 100;
+  let safeBottom = 118;
+  let baseScale = 0.18;
+  let fitCenterY = stageH * 0.5;
+
+  const cam = { x: WORLD_W * 0.5, y: WORLD_H * 0.5, zoom: 1.0 };
+  let visualMode = "spot";   // "spot" | "color" | "bw"
+  let interactMode = "spot"; // "spot" | "pan"
+
+  // Smooth crossfade mix values (0..1)
+  let colorMix = 0.0, targetColorMix = 0.0;
+  let spotMix = 1.0, targetSpotMix = 1.0;
+
+  /* Smooth spring-damped spotlight state */
+  const spot = { x: stageW * 0.5, y: stageH * 0.45, tx: stageW * 0.5, ty: stageH * 0.45, baseR: 112, radius: 112 };
+  let lensGlow = 0.0;
+  let lastSpotMove = 0;
+
+  /* Animations */
+  let tween = null;
+  let buildAnim = null;
+  let autoActive = false;
+  let autoIdx = 0;
+  let autoTimer = null;
+  // Balances BOTH zoom in AND zoom out for cinematic flow
+  const autoOrder = ["word", "portrait", "eye", "lips", "cheek", "portrait", "hair", "word", "portrait"];
+  let spotDriftTime = 0;
+  let zoomDirectionLabel = "ZOOM IN";
+
+  /* Timing & dirty loop */
+  let ready = false;
+  let opened = false;
+  let startTime = performance.now();
+  let lastTickTime = performance.now();
+  let dirty = true;
+  let rafId = null;
+  let lastSecond = -1;
+  let toastTimer = null;
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function easeInOutQuart(t) { return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2; }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+  // Safe bounds-clamped sub-rect blit (prevents Android/iOS GPU texture blowout at high zoom)
+  function drawPhotoSubRect(targetCtx, imgCanvas, dx, dy, dw, dh, viewX, viewY, viewW, viewH) {
+    const ix = Math.max(viewX, dx);
+    const iy = Math.max(viewY, dy);
+    const ix2 = Math.min(viewX + viewW, dx + dw);
+    const iy2 = Math.min(viewY + viewH, dy + dh);
+    if (ix2 <= ix + 0.01 || iy2 <= iy + 0.01) return;
+
+    const iw = imgCanvas.width;
+    const ih = imgCanvas.height;
+    const sx = clamp(((ix - dx) / dw) * iw, 0, iw - 0.02);
+    const sy = clamp(((iy - dy) / dh) * ih, 0, ih - 0.02);
+    const sw = clamp(((ix2 - ix) / dw) * iw, 0.02, iw - sx);
+    const sh = clamp(((iy2 - iy) / dh) * ih, 0.02, ih - sy);
+
+    targetCtx.drawImage(imgCanvas, sx, sy, sw, sh, ix - viewX, iy - viewY, ix2 - ix, iy2 - iy);
+  }
+
+  function updateHeroZoom() {
+    if (!heroBanglaSeg) return;
+    const idealZoom = (stageW * 0.78) / Math.max(1, heroBanglaSeg.w * baseScale);
+    PRESETS.word.zoom = clamp(idealZoom, 8.0, 28.0);
+  }
+
+  function ensureSpotCanvasSize() {
+    const targetR = spot.baseR * (cam.zoom > 2.4 ? 1.15 : 1.0);
+    spot.radius = Math.round(clamp(targetR, 92, 168));
+    const px = Math.max(1, Math.ceil(spot.radius * 2 * dpr));
+    if (spotCanvas.width !== px || spotCanvas.height !== px) {
+      spotCanvas.width = px;
+      spotCanvas.height = px;
+    }
+  }
+
+  function updateLayout() {
+    stageW = window.innerWidth;
+    stageH = window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+
+    const cw = Math.max(1, Math.round(stageW * dpr));
+    const ch = Math.max(1, Math.round(stageH * dpr));
+    canvas.width = cw;
+    canvas.height = ch;
+    canvas.style.width = stageW + "px";
+    canvas.style.height = stageH + "px";
+
+    vecMask.width = cw;
+    vecMask.height = ch;
+    vecState.valid = false;
+
+    safeTop = topHud.offsetHeight || 100;
+    safeBottom = bottomDock.offsetHeight || 122;
+    const availH = Math.max(200, stageH - safeTop - safeBottom + 18);
+    const availW = Math.max(200, stageW - 22);
+    baseScale = Math.min(availW / WORLD_W, availH / WORLD_H);
+    fitCenterY = safeTop - 8 + availH * 0.5;
+    spot.baseR = clamp(Math.min(stageW, stageH) * 0.285, 92, 146);
+    ensureSpotCanvasSize();
+
+    updateHeroZoom();
+    requestRender();
+  }
+
+  function getScale() { return baseScale * cam.zoom; }
+
+  function getCenterYForZoom(z) {
+    const t = clamp((z - 1.0) / 0.85, 0, 1);
+    return fitCenterY + (stageH * 0.5 - fitCenterY) * t;
+  }
+  function getCenterY() { return getCenterYForZoom(cam.zoom); }
+
+  function screenToWorldX(sx) { return cam.x + (sx - stageW * 0.5) / getScale(); }
+  function screenToWorldY(sy) { return cam.y + (sy - getCenterY()) / getScale(); }
+
+  function clampCamera() {
+    if (cam.zoom <= 1.03) {
+      cam.x = WORLD_W * 0.5;
+      cam.y = WORLD_H * 0.5;
+    } else {
+      const padX = WORLD_W * (0.48 / cam.zoom);
+      const padY = WORLD_H * (0.48 / cam.zoom);
+      cam.x = clamp(cam.x, Math.min(padX, WORLD_W * 0.5), Math.max(WORLD_W - padX, WORLD_W * 0.5));
+      cam.y = clamp(cam.y, Math.min(padY, WORLD_H * 0.5), Math.max(WORLD_H - padY, WORLD_H * 0.5));
+    }
+  }
+
+  function setPoeticLine(text) {
+    if (poeticLine.textContent === text) return;
+    poeticLine.classList.add("fade");
+    setTimeout(() => {
+      poeticLine.textContent = text;
+      poeticLine.classList.remove("fade");
+    }, 170);
+  }
+
+  function updateHint() {
+    if (interactMode === "pan") {
+      hintLine.textContent = "drag to explore · tap any phrase for language";
+    } else if (cam.zoom > 2.4) {
+      hintLine.textContent = "slide for color lens · tap any phrase for language";
+    } else {
+      hintLine.textContent = "slide for color lens · pinch or double-tap to zoom";
+    }
+  }
+
+  function showToast(seg, persistMs = 2800) {
+    if (!seg) return;
+    toastLang.textContent = seg.langNative + " · " + seg.langEn;
+    toastText.textContent = seg.text;
+    langToast.classList.add("show");
+    clearTimeout(toastTimer);
+    if (persistMs > 0) {
+      toastTimer = setTimeout(() => langToast.classList.remove("show"), persistMs);
+    }
+  }
+
+  function showSystemToast(label, message, persistMs = 2600) {
+    toastLang.textContent = label;
+    toastText.textContent = message;
+    langToast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => langToast.classList.remove("show"), persistMs);
+  }
+
+  function updateHUD() {
+    const modeText = visualMode === "spot" ? "b&w+spot" : visualMode === "color" ? "color" : "b&w";
+    modeChip.textContent = cam.zoom.toFixed(1) + "× · " + modeText;
+    let st = "READY";
+    if (buildAnim) st = "BUILDING";
+    else if (tween) st = zoomDirectionLabel;
+    else if (autoActive) st = "AUTO TOUR";
+    statusLabel.textContent = st;
+    updateHint();
+  }
+
+  function setActiveChapterBtn(name) {
+    chapterBtns.forEach(b => b.classList.toggle("active", b.dataset.preset === name));
+  }
+
+  /* -------------------------------------------------------------
+     IMAGE PROCESSING — Silver-Gelatin B&W + True Natural Color
+     Zero pink cast, zero milky lift, zero highlight blowout!
+  ------------------------------------------------------------- */
+  function buildPhotoBuffers(img) {
+    const rawAspect = img.naturalHeight / img.naturalWidth;
+    const aspect = clamp(rawAspect, 0.96, 1.44);
+    WORLD_H = Math.round(WORLD_W * aspect);
+    // Adaptive row count guarantees 7,000+ dense micro-words across all photo ratios
+    NUM_ROWS = Math.round(212 * Math.sqrt(aspect / 1.25));
+    ROW_H = WORLD_H / NUM_ROWS;
+    FONT_SIZE = ROW_H * 0.81;
+
+    const srcW = img.naturalWidth;
+    const srcH = img.naturalHeight;
+    let cx = 0, cy = 0, cw = srcW, ch = srcH;
+    if (rawAspect > aspect) {
+      ch = srcW * aspect;
+      cy = (srcH - ch) * 0.24;
+    } else {
+      cw = srcH / aspect;
+      cx = (srcW - cw) * 0.5;
+    }
+
+    const pw = PHOTO_RES;
+    const ph = Math.round(pw * aspect);
+
+    const bwC = document.createElement("canvas");
+    bwC.width = pw; bwC.height = ph;
+    const bCtx = bwC.getContext("2d", { willReadFrequently: true });
+    bCtx.imageSmoothingEnabled = true;
+    bCtx.imageSmoothingQuality = "high";
+    bCtx.drawImage(img, cx, cy, cw, ch, 0, 0, pw, ph);
+
+    const colC = document.createElement("canvas");
+    colC.width = pw; colC.height = ph;
+    const cCtx = colC.getContext("2d", { willReadFrequently: true });
+    cCtx.imageSmoothingEnabled = true;
+    cCtx.imageSmoothingQuality = "high";
+    cCtx.drawImage(img, cx, cy, cw, ch, 0, 0, pw, ph);
+
+    const bwData = bCtx.getImageData(0, 0, pw, ph);
+    const colData = cCtx.getImageData(0, 0, pw, ph);
+    const bd = bwData.data;
+    const cd = colData.data;
+
+    // Tiny histogram for gentle auto-exposure normalization (rescues dark/flat photos)
+    const hist = new Uint32Array(256);
+    const pxCount = bd.length / 4;
+    for (let i = 0; i < bd.length; i += 4) {
+      const l = (0.299 * bd[i] + 0.587 * bd[i + 1] + 0.114 * bd[i + 2]) | 0;
+      hist[l < 0 ? 0 : l > 255 ? 255 : l]++;
+    }
+    let acc = 0, p5 = 0, p96 = 255;
+    const loTarget = pxCount * 0.05;
+    const hiTarget = pxCount * 0.96;
+    for (let v = 0; v < 256; v++) {
+      acc += hist[v];
+      if (acc >= loTarget && p5 === 0) p5 = v;
+      if (acc >= hiTarget) { p96 = v; break; }
+    }
+    const low = Math.min(p5 / 255, 0.14);
+    const high = Math.max(p96 / 255, 0.72);
+    const invRange = 1.0 / Math.max(0.25, high - low);
+
+    for (let i = 0; i < bd.length; i += 4) {
+      const r = bd[i] / 255;
+      const g = bd[i + 1] / 255;
+      const b = bd[i + 2] / 255;
+      const rawLum = 0.299 * r + 0.587 * g + 0.114 * b;
+      const lum = clamp((rawLum - low) * invRange, 0, 1);
+
+      // 1) Crisp silver-gelatin B&W tone curve (deep dark bg, luminous skin, zero blowout)
+      const sc = clamp((lum - 0.5) * 1.16 + 0.5, 0, 1);
+      const smooth = sc * sc * (3 - 2 * sc);
+      const mixed = 0.52 * smooth + 0.48 * lum;
+      const bwVal = Math.round((0.065 + Math.pow(mixed, 0.84) * 0.905) * 255);
+      bd[i] = bwVal;
+      bd[i + 1] = bwVal;
+      bd[i + 2] = bwVal;
+      bd[i + 3] = 255;
+
+      // 2) True-to-life natural color (hue-preserving luminance gain + balanced saturation)
+      const targetLum = 0.08 + Math.pow(lum, 0.83) * 0.89;
+      const gain = rawLum > 0.004 ? Math.min(2.2, targetLum / rawLum) : 1.0;
+      const sat = 1.24;
+      const cr = clamp((rawLum + (r - rawLum) * sat) * gain, 0, 0.98);
+      const cg = clamp((rawLum + (g - rawLum) * sat) * gain, 0, 0.98);
+      const cb = clamp((rawLum + (b - rawLum) * sat) * gain, 0, 0.98);
+      cd[i] = Math.round(cr * 255);
+      cd[i + 1] = Math.round(cg * 255);
+      cd[i + 2] = Math.round(cb * 255);
+      cd[i + 3] = 255;
+    }
+
+    bCtx.putImageData(bwData, 0, 0);
+    cCtx.putImageData(colData, 0, 0);
+    bwPhoto = bwC;
+    colorPhoto = colC;
+  }
+
+  /* -------------------------------------------------------------
+     GENERATE 7,000+ WORD MULTILINGUAL GRID (92 LANGUAGES + NIJUM)
+  ------------------------------------------------------------- */
+  function buildTextLayout() {
+    const mCanvas = document.createElement("canvas");
+    const mCtx = mCanvas.getContext("2d");
+    mCtx.font = `600 ${FONT_SIZE.toFixed(2)}px ${FONT_STACK}`;
+
+    const segWidths = LANGUAGES.map((l, idx) => {
+      mCtx.direction = LANG_IS_RTL[idx] ? "rtl" : "ltr";
+      return mCtx.measureText(l[2]).width;
+    });
+    mCtx.direction = "ltr";
+
+    const rng = mulberry32(20261222);
+    const pool = [];
+    function refillPool() {
+      const idxs = Array.from({ length: LANGUAGES.length }, (_, i) => i);
+      for (let i = idxs.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [idxs[i], idxs[j]] = [idxs[j], idxs[i]];
+      }
+      pool.push(...idxs);
+    }
+    refillPool();
+
+    rowsData = [];
+    totalWords = 0;
+    heroBanglaSeg = null;
+    const heroRow = Math.round(NUM_ROWS * 0.45);
+    const dotGap = FONT_SIZE * 0.78;
+
+    for (let r = 0; r < NUM_ROWS; r++) {
+      const row = [];
+      let cursorX = -(rng() * 56);
+      const y = (r + 0.5) * ROW_H;
+      let placedHeroHere = false;
+
+      while (cursorX < WORLD_W + 64) {
+        let langIdx;
+        if (r === heroRow && !placedHeroHere && cursorX > WORLD_W * 0.37) {
+          langIdx = 0; // বাংলা — আমি তোমাকে ভালোবাসি, নিজুম
+          placedHeroHere = true;
+        } else if (rng() < 0.044) {
+          langIdx = 0;
+        } else {
+          if (pool.length === 0) refillPool();
+          langIdx = pool.pop();
+        }
+
+        const l = LANGUAGES[langIdx];
+        const w = segWidths[langIdx];
+        const seg = {
+          langEn: l[0],
+          langNative: l[1],
+          text: l[2],
+          rtl: LANG_IS_RTL[langIdx],
+          x: cursorX,
+          y,
+          w,
+          dotX: cursorX + w + dotGap * 0.5
+        };
+        row.push(seg);
+        if (placedHeroHere && !heroBanglaSeg) heroBanglaSeg = seg;
+        totalWords += l[2].trim().split(/\s+/).length;
+        cursorX += w + dotGap;
+      }
+      rowsData.push(row);
+    }
+
+    if (!heroBanglaSeg) heroBanglaSeg = rowsData[heroRow][Math.floor(rowsData[heroRow].length / 2)];
+    PRESETS.word.x = clamp((heroBanglaSeg.x + heroBanglaSeg.w * 0.5) / WORLD_W, 0.15, 0.85);
+    PRESETS.word.y = clamp(heroBanglaSeg.y / WORLD_H, 0.15, 0.85);
+    updateHeroZoom();
+
+    statsLine.textContent = `words ${totalWords.toLocaleString()} · langs ${LANGUAGES.length}`;
+  }
+
+  /* -------------------------------------------------------------
+     PRE-RENDER ULTRA-SHARP B&W + COLOR TEXT CACHES (<=2.6x zoom)
+  ------------------------------------------------------------- */
+  function buildTextCaches() {
+    const isSmallDevice = Math.max(window.screen.width, window.screen.height) < 1000;
+    const cw = isSmallDevice ? 1440 : 1800;
+    const ch = Math.round(cw * (WORLD_H / WORLD_W));
+    const k = cw / WORLD_W;
+
+    // 1) Master white micro-typography mask (scaled via transform to keep font >= 9px)
+    const maskC = document.createElement("canvas");
+    maskC.width = cw; maskC.height = ch;
+    const g = maskC.getContext("2d");
+    g.clearRect(0, 0, cw, ch);
+    g.save();
+    g.scale(k, k);
+    g.fillStyle = "#ffffff";
+    g.textBaseline = "middle";
+    g.textAlign = "left";
+    g.direction = "ltr";
+    g.font = `600 ${FONT_SIZE.toFixed(2)}px ${FONT_STACK}`;
+
+    const dotR = Math.max(0.95, FONT_SIZE * 0.105);
+    for (let r = 0; r < rowsData.length; r++) {
+      const row = rowsData[r];
+      for (let i = 0; i < row.length; i++) {
+        const seg = row[i];
+        if (seg.rtl) {
+          g.direction = "rtl";
+          g.textAlign = "right";
+          g.fillText(seg.text, seg.x + seg.w, seg.y);
+          g.direction = "ltr";
+          g.textAlign = "left";
+        } else {
+          g.fillText(seg.text, seg.x, seg.y);
+        }
+        g.fillRect(seg.dotX - dotR, seg.y - dotR, dotR * 2, dotR * 2);
+      }
+    }
+    g.restore();
+
+    // 2) Crisp B&W text portrait cache
+    const bwC = document.createElement("canvas");
+    bwC.width = cw; bwC.height = ch;
+    const bG = bwC.getContext("2d");
+    bG.drawImage(maskC, 0, 0);
+    bG.globalCompositeOperation = "source-in";
+    bG.imageSmoothingEnabled = true;
+    bG.imageSmoothingQuality = "high";
+    bG.drawImage(bwPhoto, 0, 0, cw, ch);
+    bG.globalCompositeOperation = "source-over";
+    bwTextCache = bwC;
+
+    // 3) Pixel-exact Color text portrait cache (makes Spot + Color crossfade 0.3ms!)
+    const colC = document.createElement("canvas");
+    colC.width = cw; colC.height = ch;
+    const cG = colC.getContext("2d");
+    cG.drawImage(maskC, 0, 0);
+    cG.globalCompositeOperation = "source-in";
+    cG.imageSmoothingEnabled = true;
+    cG.imageSmoothingQuality = "high";
+    cG.drawImage(colorPhoto, 0, 0, cw, ch);
+    cG.globalCompositeOperation = "source-over";
+    colorTextCache = colC;
+
+    maskC.width = 0; maskC.height = 0;
+  }
+
+  /* -------------------------------------------------------------
+     HIGH-ZOOM VECTOR MASK CACHE (Eliminates Per-Frame HarfBuzz Lag)
+  ------------------------------------------------------------- */
+  function rebuildVecMask(cxWorld, cyWorld, zoomVal) {
+    const s = baseScale * zoomVal;
+    const cy = getCenterYForZoom(zoomVal);
+    const dx = stageW * 0.5 - cxWorld * s;
+    const dy = cy - cyWorld * s;
+    const dw = WORLD_W * s;
+    const dh = WORLD_H * s;
+
+    vecCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    vecCtx.globalCompositeOperation = "source-over";
+    vecCtx.clearRect(0, 0, stageW, stageH);
+
+    // Clip strictly to portrait bounds so overhanging edge words never stay white
+    const rx = Math.max(0, dx);
+    const ry = Math.max(0, dy);
+    const rw = Math.max(0, Math.min(stageW, dx + dw) - rx);
+    const rh = Math.max(0, Math.min(stageH, dy + dh) - ry);
+    if (rw <= 0 || rh <= 0) {
+      vecState.valid = false;
+      return;
+    }
+
+    vecCtx.save();
+    vecCtx.beginPath();
+    vecCtx.rect(rx, ry, rw, rh);
+    vecCtx.clip();
+
+    const visLeft = cxWorld + (-28 - stageW * 0.5) / s;
+    const visRight = cxWorld + (stageW + 28 - stageW * 0.5) / s;
+    const visTop = cyWorld + (-ROW_H * 1.5 - cy) / s;
+    const visBottom = cyWorld + (stageH + ROW_H * 1.5 - cy) / s;
+    const firstRow = Math.max(0, Math.floor(visTop / ROW_H));
+    const lastRow = Math.min(NUM_ROWS - 1, Math.ceil(visBottom / ROW_H));
+
+    const drawFontPx = FONT_SIZE * s;
+    const dotR = Math.max(1.0, FONT_SIZE * 0.105 * s);
+    const useDirect = drawFontPx <= 112;
+
+    vecCtx.fillStyle = "#ffffff";
+    vecCtx.textBaseline = "middle";
+    vecCtx.textAlign = "left";
+    vecCtx.direction = "ltr";
+    if (useDirect) {
+      vecCtx.font = `500 ${drawFontPx.toFixed(1)}px ${FONT_STACK}`;
+    }
+
+    for (let r = firstRow; r <= lastRow; r++) {
+      const row = rowsData[r];
+      const sy = cy + ((r + 0.5) * ROW_H - cyWorld) * s;
+      for (let i = 0; i < row.length; i++) {
+        const seg = row[i];
+        if (seg.x > visRight) break;
+        if (seg.x + seg.w + 16 < visLeft) continue;
+
+        const sx = stageW * 0.5 + (seg.x - cxWorld) * s;
+        if (useDirect) {
+          if (seg.rtl) {
+            vecCtx.direction = "rtl";
+            vecCtx.textAlign = "right";
+            vecCtx.fillText(seg.text, sx + seg.w * s, sy);
+            vecCtx.direction = "ltr";
+            vecCtx.textAlign = "left";
+          } else {
+            vecCtx.fillText(seg.text, sx, sy);
+          }
+        } else {
+          const k = drawFontPx / 112;
+          vecCtx.save();
+          vecCtx.translate(sx, sy);
+          vecCtx.scale(k, k);
+          vecCtx.font = `500 112px ${FONT_STACK}`;
+          if (seg.rtl) {
+            vecCtx.direction = "rtl";
+            vecCtx.textAlign = "right";
+            vecCtx.fillText(seg.text, seg.w * s / k, 0);
+            vecCtx.direction = "ltr";
+            vecCtx.textAlign = "left";
+          } else {
+            vecCtx.fillText(seg.text, 0, 0);
+          }
+          vecCtx.restore();
+        }
+        const dSx = stageW * 0.5 + (seg.dotX - cxWorld) * s;
+        vecCtx.fillRect(dSx - dotR, sy - dotR, dotR * 2, dotR * 2);
+      }
+    }
+    vecCtx.restore();
+
+    vecState.valid = true;
+    vecState.camX = cxWorld;
+    vecState.camY = cyWorld;
+    vecState.zoom = zoomVal;
+    vecState.w = stageW;
+    vecState.h = stageH;
+    vecState.dpr = dpr;
+  }
+
+  function scheduleVecSettle() {
+    clearTimeout(settleVecTimer);
+    settleVecTimer = setTimeout(() => {
+      if (!ready || cam.zoom <= VECTOR_SWITCH_ZOOM) return;
+      if (!vecState.valid ||
+          Math.abs(cam.zoom - vecState.zoom) > 0.008 ||
+          Math.abs(cam.x - vecState.camX) > 0.6 ||
+          Math.abs(cam.y - vecState.camY) > 0.6) {
+        rebuildVecMask(cam.x, cam.y, cam.zoom);
+        requestRender();
+      }
+    }, 65);
+  }
+
+  /* -------------------------------------------------------------
+     CRISP DPR SPOTLIGHT COMPOSITING (Pixel-Exact Inside Text Only)
+  ------------------------------------------------------------- */
+  function drawSpotlightLens(sourceCanvas, dx, dy, dw, dh, alpha) {
+    if (alpha <= 0.005) return;
+    ensureSpotCanvasSize();
+    const R = spot.radius;
+    const sizeCss = R * 2;
+
+    spotCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    spotCtx.globalCompositeOperation = "source-over";
+    spotCtx.clearRect(0, 0, sizeCss + 2, sizeCss + 2);
+
+    spotCtx.imageSmoothingEnabled = true;
+    spotCtx.imageSmoothingQuality = "high";
+    drawPhotoSubRect(spotCtx, sourceCanvas, dx, dy, dw, dh, spot.x - R, spot.y - R, sizeCss, sizeCss);
+
+    // Subtle core luminance clarity boost strictly inside color letters (zero pink wash!)
+    spotCtx.globalCompositeOperation = "source-atop";
+    const core = spotCtx.createRadialGradient(R, R, 0, R, R, R * 0.72);
+    core.addColorStop(0.0, "rgba(255, 250, 246, 0.08)");
+    core.addColorStop(1.0, "rgba(255, 250, 246, 0)");
+    spotCtx.fillStyle = core;
+    spotCtx.fillRect(0, 0, sizeCss, sizeCss);
+
+    // Silky feathered radial mask
+    spotCtx.globalCompositeOperation = "destination-in";
+    const mask = spotCtx.createRadialGradient(R, R, R * 0.08, R, R, R);
+    mask.addColorStop(0.00, "rgba(0,0,0,1)");
+    mask.addColorStop(0.42, "rgba(0,0,0,0.95)");
+    mask.addColorStop(0.70, "rgba(0,0,0,0.52)");
+    mask.addColorStop(0.90, "rgba(0,0,0,0.12)");
+    mask.addColorStop(1.00, "rgba(0,0,0,0)");
+    spotCtx.fillStyle = mask;
+    spotCtx.fillRect(0, 0, sizeCss, sizeCss);
+
+    // source-atop locks vivid color strictly inside existing letter alpha (zero thickening, zero bg bleed!)
+    ctx.globalCompositeOperation = "source-atop";
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(spotCanvas, 0, 0, spotCanvas.width, spotCanvas.height, spot.x - R, spot.y - R, sizeCss, sizeCss);
+    ctx.globalAlpha = 1;
+
+    // Delicate optical rim strictly while dragging/sliding (fades away cleanly when idle)
+    if (lensGlow > 0.02) {
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = `rgba(255, 198, 220, ${(0.18 * lensGlow * alpha).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(spot.x, spot.y, R * 0.72, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  /* -------------------------------------------------------------
+     MAIN RENDER PIPELINE (60/120 FPS, Zero Jank)
+  ------------------------------------------------------------- */
+  function renderFrame() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+    ctx.clearRect(0, 0, stageW, stageH);
+
+    if (!ready || !bwTextCache) return;
+
+    const s = getScale();
+    const cy = getCenterY();
+    const dx = stageW * 0.5 - cam.x * s;
+    const dy = cy - cam.y * s;
+    const dw = WORLD_W * s;
+    const dh = WORLD_H * s;
+
+    ctx.save();
+    let revealScreenY = stageH;
+    if (buildAnim) {
+      revealScreenY = dy + dh * buildAnim.progress;
+      ctx.beginPath();
+      ctx.rect(0, 0, stageW, Math.max(0, revealScreenY));
+      ctx.clip();
+    }
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    if (cam.zoom <= VECTOR_SWITCH_ZOOM) {
+      // FAST PATH: Pre-rendered crisp B&W & Color caches (1-2 GPU blits, <0.5ms)
+      ctx.drawImage(bwTextCache, dx, dy, dw, dh);
+      if (colorMix > 0.005) {
+        ctx.globalCompositeOperation = "source-atop";
+        ctx.globalAlpha = colorMix;
+        ctx.drawImage(colorTextCache, dx, dy, dw, dh);
+        ctx.globalAlpha = 1;
+      }
+      if (spotMix > 0.005) {
+        drawSpotlightLens(colorTextCache, dx, dy, dw, dh, spotMix * (1 - colorMix * 0.92));
+      }
+    } else {
+      // HIGH-ZOOM VECTOR PATH: Reuse cached vector mask while moving; rebuild only when needed
+      let needRebuild = !vecState.valid;
+      if (!needRebuild) {
+        const zoomDrift = Math.abs(Math.log(cam.zoom / vecState.zoom));
+        const panDriftX = Math.abs((cam.x - vecState.camX) * s) / stageW;
+        const panDriftY = Math.abs((cam.y - vecState.camY) * s) / stageH;
+        if (zoomDrift > 0.34 || panDriftX > 0.24 || panDriftY > 0.24) {
+          needRebuild = true;
+        }
+      }
+      if (needRebuild) rebuildVecMask(cam.x, cam.y, cam.zoom);
+
+      if (vecState.valid) {
+        const scaleRatio = cam.zoom / vecState.zoom;
+        const vecS = baseScale * vecState.zoom;
+        const vecCy = getCenterYForZoom(vecState.zoom);
+        const vecOx = stageW * 0.5 - vecState.camX * vecS;
+        const vecOy = vecCy - vecState.camY * vecS;
+        const mx = dx - vecOx * scaleRatio;
+        const my = dy - vecOy * scaleRatio;
+        const mw = stageW * scaleRatio;
+        const mh = stageH * scaleRatio;
+
+        ctx.globalCompositeOperation = "source-over";
+        ctx.drawImage(vecMask, mx, my, mw, mh);
+
+        ctx.globalCompositeOperation = "source-in";
+        drawPhotoSubRect(ctx, bwPhoto, dx, dy, dw, dh, 0, 0, stageW, stageH);
+
+        if (colorMix > 0.005) {
+          ctx.globalCompositeOperation = "source-atop";
+          ctx.globalAlpha = colorMix;
+          drawPhotoSubRect(ctx, colorPhoto, dx, dy, dw, dh, 0, 0, stageW, stageH);
+          ctx.globalAlpha = 1;
+        }
+        if (spotMix > 0.005) {
+          drawSpotlightLens(colorPhoto, dx, dy, dw, dh, spotMix * (1 - colorMix * 0.92));
+        }
+      }
+    }
+
+    ctx.restore();
+    ctx.globalCompositeOperation = "source-over";
+    ctx.globalAlpha = 1;
+
+    // Delicate glowing scanline during Build reveal
+    if (buildAnim && buildAnim.progress < 0.999) {
+      const scan = ctx.createLinearGradient(0, revealScreenY - 26, 0, revealScreenY + 4);
+      scan.addColorStop(0, "rgba(255, 130, 178, 0)");
+      scan.addColorStop(0.75, "rgba(255, 152, 194, 0.22)");
+      scan.addColorStop(0.95, "rgba(255, 224, 236, 0.62)");
+      scan.addColorStop(1, "rgba(255, 224, 236, 0)");
+      ctx.fillStyle = scan;
+      ctx.fillRect(Math.max(0, dx), revealScreenY - 26, Math.min(stageW, dw), 30);
+    }
+  }
+
+  /* -------------------------------------------------------------
+     SMOOTH DT-BASED ANIMATION LOOP (Zero CPU when idle)
+  ------------------------------------------------------------- */
+  function requestRender() {
+    dirty = true;
+    if (!rafId) {
+      lastTickTime = performance.now();
+      rafId = requestAnimationFrame(tick);
+    }
+  }
+
+  function tick(now) {
+    rafId = null;
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTickTime) / 1000));
+    lastTickTime = now;
+
+    const elapsedSec = Math.floor((now - startTime) / 1000);
+    if (elapsedSec !== lastSecond) {
+      lastSecond = elapsedSec;
+      const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+      const ss = String(elapsedSec % 60).padStart(2, "0");
+      timerLabel.textContent = mm + ":" + ss;
+    }
+
+    let keepGoing = false;
+
+    // Smooth mode crossfades (Spot <-> Color <-> B&W)
+    const mixStep = 1 - Math.exp(-dt * 9.0);
+    if (Math.abs(colorMix - targetColorMix) > 0.004) {
+      colorMix += (targetColorMix - colorMix) * mixStep;
+      dirty = true; keepGoing = true;
+    } else if (colorMix !== targetColorMix) {
+      colorMix = targetColorMix; dirty = true;
+    }
+    if (Math.abs(spotMix - targetSpotMix) > 0.004) {
+      spotMix += (targetSpotMix - spotMix) * mixStep;
+      dirty = true; keepGoing = true;
+    } else if (spotMix !== targetSpotMix) {
+      spotMix = targetSpotMix; dirty = true;
+    }
+
+    // Build reveal animation
+    if (buildAnim) {
+      const t = clamp((now - buildAnim.start) / buildAnim.dur, 0, 1);
+      buildAnim.progress = easeOutCubic(t);
+      spot.tx = stageW * 0.5 + Math.sin(t * Math.PI * 2) * (stageW * 0.11);
+      spot.ty = fitCenterY + (buildAnim.progress - 0.5) * (WORLD_H * baseScale * 0.42);
+      dirty = true;
+      if (t >= 1) {
+        buildAnim = null;
+        spot.tx = stageW * 0.5;
+        spot.ty = fitCenterY * 0.96;
+        updateHUD();
+      } else {
+        keepGoing = true;
+      }
+    }
+
+    // Logarithmic smooth camera glide (Zoom In + Zoom Out)
+    if (tween) {
+      const t = clamp((now - tween.start) / tween.dur, 0, 1);
+      const e = easeInOutQuart(t);
+      cam.x = tween.x0 + (tween.x1 - tween.x0) * e;
+      cam.y = tween.y0 + (tween.y1 - tween.y0) * e;
+      cam.zoom = Math.exp(tween.logZ0 + (tween.logZ1 - tween.logZ0) * e);
+      clampCamera();
+      dirty = true;
+      updateHUD();
+
+      if (t >= 1) {
+        const done = tween.onDone;
+        tween = null;
+        updateHUD();
+        scheduleVecSettle();
+        if (done) done();
+      } else {
+        keepGoing = true;
+      }
+    }
+
+    // Smooth time-consistent Lissajous spotlight drift during Auto Tour
+    if (autoActive) {
+      spotDriftTime += dt;
+      const ampX = cam.zoom < 1.8 ? 58 : 38;
+      const ampY = cam.zoom < 1.8 ? 44 : 28;
+      spot.tx = stageW * 0.5 + Math.cos(spotDriftTime * 1.15) * ampX;
+      spot.ty = getCenterY() + Math.sin(spotDriftTime * 0.85) * ampY;
+      dirty = true;
+      keepGoing = true;
+    }
+
+    // Exponential spring damping for silky spotlight follow
+    const sEase = 1 - Math.exp(-dt * 14.0);
+    if (Math.hypot(spot.tx - spot.x, spot.ty - spot.y) > 0.35) {
+      spot.x += (spot.tx - spot.x) * sEase;
+      spot.y += (spot.ty - spot.y) * sEase;
+      dirty = true;
+      keepGoing = true;
+    } else if (spot.x !== spot.tx || spot.y !== spot.ty) {
+      spot.x = spot.tx;
+      spot.y = spot.ty;
+      dirty = true;
+    }
+
+    // Subtle rim fades softly 0.9s after sliding stops
+    const targetGlow = (now - lastSpotMove < 900) ? 1.0 : 0.0;
+    const gEase = 1 - Math.exp(-dt * 7.5);
+    if (Math.abs(lensGlow - targetGlow) > 0.01) {
+      lensGlow += (targetGlow - lensGlow) * gEase;
+      dirty = true;
+      keepGoing = true;
+    } else if (lensGlow !== targetGlow) {
+      lensGlow = targetGlow;
+      dirty = true;
+    } else if (targetGlow > 0) {
+      keepGoing = true;
+    }
+
+    if (dirty) {
+      dirty = false;
+      renderFrame();
+    }
+
+    if (keepGoing) rafId = requestAnimationFrame(tick);
+  }
+
+  // Keep HUD timer ticking softly every second even when portrait is idle
+  setInterval(() => {
+    if (!opened) return;
+    const elapsedSec = Math.floor((performance.now() - startTime) / 1000);
+    if (elapsedSec !== lastSecond) {
+      lastSecond = elapsedSec;
+      const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+      const ss = String(elapsedSec % 60).padStart(2, "0");
+      timerLabel.textContent = mm + ":" + ss;
+    }
+  }, 1000);
+
+  /* -------------------------------------------------------------
+     CAMERA GLIDE, PRESETS, ZOOM-OUT INTRO & BUILD
+  ------------------------------------------------------------- */
+  function glideTo(targetX, targetY, targetZoom, durationMs, onDone) {
+    const z1 = clamp(targetZoom, MIN_ZOOM, MAX_ZOOM);
+    zoomDirectionLabel = z1 < cam.zoom * 0.98 ? "ZOOM OUT" : "ZOOM IN";
+    tween = {
+      start: performance.now(),
+      dur: Math.max(420, durationMs),
+      x0: cam.x,
+      y0: cam.y,
+      logZ0: Math.log(cam.zoom),
+      x1: targetX,
+      y1: targetY,
+      logZ1: Math.log(z1),
+      onDone
+    };
+    updateHUD();
+    requestRender();
+  }
+
+  function goToPreset(name, fromAuto = false) {
+    const p = PRESETS[name];
+    if (!p) return;
+    if (!fromAuto && autoActive) stopAuto();
+    buildAnim = null;
+
+    setActiveChapterBtn(name);
+    setPoeticLine(p.line);
+
+    const tx = p.x * WORLD_W;
+    const ty = p.y * WORLD_H;
+
+    if (!autoActive) {
+      spot.tx = stageW * 0.5;
+      spot.ty = name === "portrait" ? fitCenterY * 0.96 : stageH * 0.5;
+    }
+
+    glideTo(tx, ty, p.zoom, p.duration, () => {
+      if (name === "word" && heroBanglaSeg) {
+        showToast(heroBanglaSeg, fromAuto ? 2600 : 3800);
+      }
+      if (fromAuto && autoActive) {
+        const hold = name === "word" ? 2600 : name === "portrait" ? 1900 : 2200;
+        autoTimer = setTimeout(() => {
+          if (!autoActive) return;
+          autoIdx = (autoIdx + 1) % autoOrder.length;
+          goToPreset(autoOrder[autoIdx], true);
+        }, hold);
+      }
+    });
+  }
+
+  // Signature opening shot: Start zoomed tight on Bengali phrase, then slowly Zoom OUT!
+  function playZoomOutIntro() {
+    stopAuto();
+    buildAnim = null;
+    tween = null;
+
+    const pWord = PRESETS.word;
+    cam.x = pWord.x * WORLD_W;
+    cam.y = pWord.y * WORLD_H;
+    cam.zoom = pWord.zoom;
+    clampCamera();
+    spot.x = spot.tx = stageW * 0.5;
+    spot.y = spot.ty = stageH * 0.5;
+
+    if (cam.zoom > VECTOR_SWITCH_ZOOM) {
+      rebuildVecMask(cam.x, cam.y, cam.zoom);
+    }
+
+    setActiveChapterBtn("word");
+    setPoeticLine("every word, a different language, all for you.");
+    if (heroBanglaSeg) showToast(heroBanglaSeg, 3200);
+    zoomDirectionLabel = "ZOOM OUT";
+    updateHUD();
+    requestRender();
+
+    setTimeout(() => {
+      if (!opened || autoActive || tween) return;
+      setActiveChapterBtn("portrait");
+      setPoeticLine(PRESETS.portrait.line);
+      spot.tx = stageW * 0.5;
+      spot.ty = fitCenterY * 0.95;
+      glideTo(WORLD_W * 0.5, WORLD_H * 0.5, 1.0, 4400);
+    }, 950);
+  }
+
+  function playBuild() {
+    stopAuto();
+    tween = null;
+    cam.x = WORLD_W * 0.5;
+    cam.y = WORLD_H * 0.5;
+    cam.zoom = 1.0;
+    setActiveChapterBtn("portrait");
+    setPoeticLine(PRESETS.portrait.line);
+    spot.x = spot.tx = stageW * 0.5;
+    spot.y = spot.ty = fitCenterY * 0.94;
+    buildAnim = { start: performance.now(), dur: 3800, progress: 0 };
+    updateHUD();
+    requestRender();
+  }
+
+  function startAuto() {
+    buildAnim = null;
+    autoActive = true;
+    btnAuto.classList.add("active");
+    btnAuto.textContent = "❚❚ Stop";
+    autoIdx = 0;
+    goToPreset(autoOrder[autoIdx], true);
+  }
+
+  function stopAuto() {
+    autoActive = false;
+    clearTimeout(autoTimer);
+    btnAuto.classList.remove("active");
+    btnAuto.textContent = "▶ Auto";
+    updateHUD();
+  }
+
+  function findPhraseAt(sx, sy) {
+    const wx = screenToWorldX(sx);
+    const wy = screenToWorldY(sy);
+    const r = Math.floor(wy / ROW_H);
+    if (r < 0 || r >= rowsData.length) return null;
+    const row = rowsData[r];
+    for (let i = 0; i < row.length; i++) {
+      const seg = row[i];
+      if (wx >= seg.x - 6 && wx <= seg.x + seg.w + 6) return seg;
+    }
+    return null;
+  }
+
+  /* -------------------------------------------------------------
+     MULTI-TOUCH GESTURES (Pinch Zoom + Smooth Lens / Pan + Tap)
+  ------------------------------------------------------------- */
+  const pointers = new Map();
+  let lastPinchDist = 0;
+  let lastTapTime = 0;
+  let lastTapPos = { x: 0, y: 0 };
+  let movedDist = 0;
+
+  function onPointerDown(e) {
+    if (!ready || !opened) return;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (autoActive) stopAuto();
+    tween = null;
+    buildAnim = null;
+
+    if (pointers.size === 1) {
+      movedDist = 0;
+      if (interactMode === "spot" && visualMode === "spot") {
+        spot.tx = e.clientX;
+        spot.ty = e.clientY;
+        lastSpotMove = performance.now();
+        requestRender();
+      }
+    } else if (pointers.size === 2) {
+      const [a, b] = Array.from(pointers.values());
+      lastPinchDist = Math.hypot(b.x - a.x, b.y - a.y);
+    }
+  }
+
+  function onPointerMove(e) {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (pointers.size === 1) {
+      movedDist += Math.hypot(dx, dy);
+      if (interactMode === "pan") {
+        cam.x -= dx / getScale();
+        cam.y -= dy / getScale();
+        clampCamera();
+        spot.tx = stageW * 0.5;
+        spot.ty = getCenterY();
+        scheduleVecSettle();
+      } else {
+        spot.tx = e.clientX;
+        spot.ty = e.clientY;
+        lastSpotMove = performance.now();
+      }
+      requestRender();
+    } else if (pointers.size === 2) {
+      const [a, b] = Array.from(pointers.values());
+      const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      const midX = (a.x + b.x) * 0.5;
+      const midY = (a.y + b.y) * 0.5;
+      if (lastPinchDist > 8) {
+        const beforeWX = screenToWorldX(midX);
+        const beforeWY = screenToWorldY(midY);
+        cam.zoom = clamp(cam.zoom * (dist / lastPinchDist), MIN_ZOOM, MAX_ZOOM);
+        cam.x = beforeWX - (midX - stageW * 0.5) / getScale();
+        cam.y = beforeWY - (midY - getCenterY()) / getScale();
+        clampCamera();
+        spot.tx = midX;
+        spot.ty = midY;
+        lastSpotMove = performance.now();
+        updateHUD();
+        scheduleVecSettle();
+        requestRender();
+      }
+      lastPinchDist = dist;
+    }
+  }
+
+  function onPointerUp(e) {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) lastPinchDist = 0;
+
+    if (pointers.size === 0 && movedDist < 11) {
+      const now = performance.now();
+      const dt = now - lastTapTime;
+      const dTap = Math.hypot(e.clientX - lastTapPos.x, e.clientY - lastTapPos.y);
+
+      if (dt < 300 && dTap < 36) {
+        lastTapTime = 0;
+        if (cam.zoom > 1.8) {
+          goToPreset("portrait");
+        } else {
+          const wx = screenToWorldX(e.clientX);
+          const wy = screenToWorldY(e.clientY);
+          spot.tx = stageW * 0.5;
+          spot.ty = stageH * 0.5;
+          setPoeticLine("closer still, just for you, Nijum.");
+          glideTo(wx, wy, 5.6, 2200);
+        }
+      } else {
+        lastTapTime = now;
+        lastTapPos = { x: e.clientX, y: e.clientY };
+        if (cam.zoom > 2.0) {
+          const seg = findPhraseAt(e.clientX, e.clientY);
+          if (seg) showToast(seg, 3200);
+        }
+      }
+    }
+  }
+
+  canvas.addEventListener("pointerdown", onPointerDown);
+  canvas.addEventListener("pointermove", onPointerMove);
+  canvas.addEventListener("pointerup", onPointerUp);
+  canvas.addEventListener("pointercancel", onPointerUp);
+
+  canvas.addEventListener("wheel", (e) => {
+    if (!ready || !opened) return;
+    e.preventDefault();
+    if (autoActive) stopAuto();
+    tween = null;
+    const beforeWX = screenToWorldX(e.clientX);
+    const beforeWY = screenToWorldY(e.clientY);
+    const factor = e.deltaY < 0 ? 1.15 : 0.87;
+    cam.zoom = clamp(cam.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+    cam.x = beforeWX - (e.clientX - stageW * 0.5) / getScale();
+    cam.y = beforeWY - (e.clientY - getCenterY()) / getScale();
+    clampCamera();
+    updateHUD();
+    scheduleVecSettle();
+    requestRender();
+  }, { passive: false });
+
+  /* -------------------------------------------------------------
+     BUTTONS & EVENTS
+  ------------------------------------------------------------- */
+  chapterBtns.forEach(btn => btn.addEventListener("click", () => goToPreset(btn.dataset.preset)));
+  btnBuild.addEventListener("click", playBuild);
+  btnAuto.addEventListener("click", () => autoActive ? stopAuto() : startAuto());
+
+  function cycleVisualMode() {
+    visualMode = visualMode === "spot" ? "color" : visualMode === "color" ? "bw" : "spot";
+    targetColorMix = visualMode === "color" ? 1.0 : 0.0;
+    targetSpotMix = visualMode === "spot" ? 1.0 : 0.0;
+    btnSpot.classList.toggle("active", visualMode !== "bw");
+    btnSpot.textContent = visualMode === "spot" ? "✦ Spot" : visualMode === "color" ? "◈ Color" : "○ B&W";
+    updateHUD();
+    requestRender();
+  }
+  btnSpot.addEventListener("click", cycleVisualMode);
+  modeChip.addEventListener("click", cycleVisualMode);
+
+  btnTouch.addEventListener("click", () => {
+    interactMode = interactMode === "spot" ? "pan" : "spot";
+    btnTouch.classList.toggle("pan-active", interactMode === "pan");
+    btnTouch.textContent = interactMode === "pan" ? "✋ Pan" : "Touch";
+    updateHint();
+  });
+
+  btnAudio.addEventListener("click", () => {
+    if (!audioAvailable) {
+      showSystemToast("AUDIO", "Add song.mp3 beside index.html to play music");
+      return;
+    }
+    if (audioPlaying) pauseAudio();
+    else startAudio();
+  });
+
+  btnZoomIn.addEventListener("click", () => {
+    if (autoActive) stopAuto();
+    buildAnim = null;
+    glideTo(cam.x, cam.y, clamp(cam.zoom * 1.9, MIN_ZOOM, MAX_ZOOM), 1250);
+  });
+
+  btnZoomOut.addEventListener("click", () => {
+    if (autoActive) stopAuto();
+    buildAnim = null;
+    const target = clamp(cam.zoom / 1.9, MIN_ZOOM, MAX_ZOOM);
+    glideTo(target <= 1.06 ? WORLD_W * 0.5 : cam.x, target <= 1.06 ? WORLD_H * 0.5 : cam.y, target, 1250);
+  });
+
+  window.addEventListener("resize", () => {
+    clearTimeout(settleVecTimer);
+    updateLayout();
+  });
+
+  /* -------------------------------------------------------------
+     OPEN PORTRAIT (Triggered from Tap-to-Open Veil)
+  ------------------------------------------------------------- */
+  function openExperience(withSound) {
+    if (opened || !ready) return;
+    opened = true;
+    startTime = performance.now();
+    overlay.classList.add("hide");
+    setTimeout(() => { overlay.style.display = "none"; }, 600);
+    if (withSound) startAudio();
+    playZoomOutIntro();
+  }
+
+  openBtn.addEventListener("click", () => openExperience(true));
+  silentBtn.addEventListener("click", () => openExperience(false));
+
+  /* -------------------------------------------------------------
+     BOOT
+  ------------------------------------------------------------- */
+  function initWithImage(img) {
+    buildPhotoBuffers(img);
+    updateLayout();
+    buildTextLayout();
+    buildTextCaches();
+    ready = true;
+
+    // Pre-draw full portrait behind the veil so frame 0 is instant
+    cam.x = WORLD_W * 0.5;
+    cam.y = WORLD_H * 0.5;
+    cam.zoom = 1.0;
+    spot.x = spot.tx = stageW * 0.5;
+    spot.y = spot.ty = fitCenterY * 0.96;
+    renderFrame();
+
+    // Update overlay into sleek Tap-to-Open veil (required for mobile audio autoplay)
+    loaderRing.classList.add("hidden");
+    overlayKicker.classList.remove("hidden");
+    overlayTitle.textContent = "For Nijum";
+    overlaySub.textContent = `${totalWords.toLocaleString()} words · ${LANGUAGES.length} languages · zoom & slide`;
+    openBtn.classList.remove("hidden");
+    if (audioAvailable) silentBtn.classList.remove("hidden");
+    else openBtn.textContent = "Open Portrait";
+  }
+
+  const img = new Image();
+  img.onload = () => {
+    try {
+      initWithImage(img);
+    } catch (err) {
+      loaderRing.classList.add("hidden");
+      overlayTitle.textContent = "Could not render portrait";
+      overlaySub.textContent = err.message || "Try resizing photo.jpg under 1600px.";
+    }
+  };
+  img.onerror = () => {
+    loaderRing.classList.add("hidden");
+    overlayTitle.textContent = "photo.jpg not found";
+    overlaySub.textContent = "Keep photo.jpg (exact lowercase) in the same folder as index.html and refresh.";
+  };
+  img.src = PHOTO_SRC;
+})();
+</script>
+</body>
+</html>
