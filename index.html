@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>For You ❤️</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background: #050505;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      width: 100vw;
+      font-family: monospace;
+      touch-action: none;
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 90vh;
+      display: block;
+    }
+    .hint {
+      position: fixed;
+      bottom: 18px;
+      color: rgba(255, 180, 200, 0.75);
+      font-size: 13px;
+      letter-spacing: 1px;
+      animation: pulse 2s infinite;
+      pointer-events: none;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.4; }
+      50% { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="hint">✨ Screen-e angul diye slide koro ✨</div>
+
+<script>
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  const img = new Image();
+  img.src = 'photo.jpg'; // Tomar chobir nam
+
+  const phrases = [
+    "I love you ", "আমি তোমাকে ভালোবাসি ", "Je t'aime ",
+    "Te amo ", "사랑해 ", "愛してる ", "Ich liebe dich ",
+    "Ti amo ", "Eu te amo ", "أحبك ", "Seni seviyorum "
+  ];
+
+  let pointer = { x: -1000, y: -1000, active: false };
+  let pixels = [];
+  const stepX = 6;
+  const stepY = 8;
+
+  img.onload = () => {
+    const maxWidth = 480;
+    canvas.width = maxWidth;
+    canvas.height = (img.height / img.width) * maxWidth;
+
+    const tempCanvas = document.createElement('canvas');
+    const tempCtx = tempCanvas.getContext('2d');
+    tempCanvas.width = canvas.width;
+    tempCanvas.height = canvas.height;
+    tempCtx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    const imageData = tempCtx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const fullText = phrases.join('');
+    let charIndex = 0;
+
+    for (let y = 0; y < canvas.height; y += stepY) {
+      for (let x = 0; x < canvas.width; x += stepX) {
+        const i = (y * canvas.width + x) * 4;
+        const r = imageData[i];
+        const g = imageData[i + 1];
+        const b = imageData[i + 2];
+        const brightness = (0.299 * r + 0.587 * g + 0.114 * b);
+
+        if (brightness > 25) {
+          pixels.push({
+            x, y, brightness,
+            char: fullText[charIndex % fullText.length]
+          });
+          charIndex++;
+        }
+      }
+    }
+    animate();
+  };
+
+  function updatePointer(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = (clientX - rect.left) * (canvas.width / rect.width);
+    pointer.y = (clientY - rect.top) * (canvas.height / rect.height);
+    pointer.active = true;
+  }
+
+  // Mobile Touch Support
+  canvas.addEventListener('touchstart', (e) => {
+    updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+
+  canvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+  }, { passive: false });
+
+  canvas.addEventListener('touchend', () => {
+    pointer.active = false;
+    pointer.x = -1000;
+    pointer.y = -1000;
+  });
+
+  // Computer Mouse Support
+  canvas.addEventListener('mousemove', (e) => {
+    updatePointer(e.clientX, e.clientY);
+  });
+
+  function animate() {
+    ctx.fillStyle = '#050505';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = 'bold 8px monospace';
+
+    for (let p of pixels) {
+      const dx = p.x - pointer.x;
+      const dy = p.y - pointer.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      if (pointer.active && dist < 65) {
+        const intensity = 1 - dist / 65;
+        ctx.fillStyle = `rgba(255, ${80 + intensity * 140}, ${140 + intensity * 100}, ${0.6 + intensity * 0.4})`;
+      } else {
+        const gray = Math.floor(p.brightness);
+        ctx.fillStyle = `rgb(${gray}, ${gray}, ${gray})`;
+      }
+      ctx.fillText(p.char, p.x, p.y);
+    }
+    requestAnimationFrame(animate);
+  }
+</script>
+</body>
+</html>
