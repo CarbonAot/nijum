@@ -4,6 +4,8 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#060408" />
+<link rel="preload" as="audio" href="music.mp3" />
+
 <title>LOVE_LETTER · Nijum</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1579,7 +1581,7 @@
     clearTimeout(retryTimer);
     retryTimer = setTimeout(() => {
       if (!audioPlaying) keepAudioPlaying(false);
-    }, delayMs || 1800);
+    }, delayMs || 600);
   }
 
   function advanceCandidate(token, fromGesture) {
@@ -1593,7 +1595,7 @@
       audioRetryBust = String(Date.now());
       setAudioSource(0);
       diagnoseAudioOnce(fromGesture);
-      scheduleRetry(3500);
+      scheduleRetry(900);
     }
   }
 
@@ -1616,7 +1618,7 @@
     } catch (err) {
       playInFlight = false;
       if (err && err.name === "NotAllowedError") {
-        scheduleRetry(1200);
+        scheduleRetry(400);
       } else {
         advanceCandidate(token, fromGesture);
       }
@@ -1637,12 +1639,12 @@
         playInFlight = false;
         const name = err && err.name ? err.name : "";
         if (name === "AbortError") {
-          scheduleRetry(600);
+          scheduleRetry(250);
           return;
         }
         if (name === "NotAllowedError") {
           audioPlaying = false;
-          scheduleRetry(1500);
+          scheduleRetry(500);
           return;
         }
         advanceCandidate(token, fromGesture);
@@ -1655,6 +1657,8 @@
   }
 
   setAudioSource(0);
+  keepAudioPlaying(false);
+  window.addEventListener("DOMContentLoaded", () => keepAudioPlaying(false), { once: true });
 
   document.addEventListener("pointerdown", forceKeepPlaying, { capture: true, passive: true });
   document.addEventListener("pointerup", forceKeepPlaying, { capture: true, passive: true });
@@ -1690,7 +1694,13 @@
     keepAudioPlaying(false);
   });
 
+  bgAudio.addEventListener("loadedmetadata", () => {
+    if (!audioPlaying) keepAudioPlaying(false);
+  });
   bgAudio.addEventListener("canplay", () => {
+    if (!audioPlaying) keepAudioPlaying(false);
+  });
+  bgAudio.addEventListener("canplaythrough", () => {
     if (!audioPlaying) keepAudioPlaying(false);
   });
 
