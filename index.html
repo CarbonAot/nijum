@@ -1,0 +1,1812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#030203" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>I love you Nijum ❤️</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+Bengali:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Courier New", monospace;
+      --serif: "Cormorant Garamond", Georgia, "Times New Roman", "Noto Sans Bengali", serif;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: #030203;
+      color: #f6eff2;
+      font-family: var(--mono);
+      touch-action: none;
+    }
+    canvas#main {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Subtle Studio Camera Viewfinder Corners */
+    .frame {
+      position: fixed;
+      inset: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom)) 10px;
+      pointer-events: none;
+      z-index: 6;
+    }
+    .corner {
+      position: absolute;
+      width: 15px;
+      height: 15px;
+      border-color: rgba(255, 255, 255, 0.30);
+      border-style: solid;
+      border-width: 0;
+    }
+    .c-tl { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; }
+    .c-tr { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; }
+    .c-bl { bottom: 68px; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+    .c-br { bottom: 68px; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+
+    /* Top Telemetry HUD */
+    .hud-top {
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 8px);
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      font-size: 9px;
+      line-height: 1.48;
+      letter-spacing: 0.65px;
+      color: rgba(255, 248, 251, 0.78);
+      text-shadow: 0 1px 8px rgba(0, 0, 0, 0.96);
+      pointer-events: none;
+      z-index: 8;
+    }
+    .hud-top .dim { color: rgba(255, 232, 241, 0.54); }
+    .hud-top .dot {
+      display: inline-block;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ff7aa8;
+      box-shadow: 0 0 8px #ff7aa8;
+      margin-right: 4px;
+      vertical-align: middle;
+    }
+
+    /* Poetic Serif Subtitle */
+    .caption {
+      position: fixed;
+      top: calc(max(8px, env(safe-area-inset-top)) + 54px);
+      left: 20px;
+      right: 20px;
+      text-align: center;
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(19px, 5.2vw, 29px);
+      line-height: 1.18;
+      letter-spacing: 0.25px;
+      color: #fff7fa;
+      text-shadow: 0 2px 22px rgba(0, 0, 0, 0.95), 0 0 22px rgba(255, 155, 196, 0.36);
+      pointer-events: none;
+      z-index: 8;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+    .caption.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Glassmorphic Language Tooltip Pill */
+    #tooltip {
+      position: fixed;
+      left: 0;
+      top: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      background: rgba(14, 7, 12, 0.86);
+      border: 1px solid rgba(255, 196, 222, 0.48);
+      border-radius: 999px;
+      color: #fff;
+      font-size: 11px;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      max-width: calc(100vw - 24px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      pointer-events: none;
+      z-index: 20;
+      opacity: 0;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.72), 0 0 18px rgba(255, 110, 165, 0.30);
+      transition: opacity 0.14s ease;
+      will-change: transform, opacity;
+    }
+    #tooltip .swatch {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    #tooltip .lang {
+      font-size: 8.8px;
+      font-weight: 600;
+      color: rgba(255, 218, 232, 0.86);
+      letter-spacing: 0.75px;
+      flex-shrink: 0;
+    }
+    #tooltip .sep { opacity: 0.4; flex-shrink: 0; }
+    #tooltip .phrase {
+      font-family: Georgia, "Noto Sans Bengali", serif;
+      font-size: 12px;
+      color: #fff;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Bottom Chapters & Mobile-Friendly Toolbar */
+    .bottom-dock {
+      position: fixed;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      left: 10px;
+      right: 10px;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      align-items: center;
+    }
+    .chapters {
+      width: 100%;
+      max-width: 500px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 4px;
+    }
+    .chap {
+      background: none;
+      border: none;
+      color: rgba(255, 240, 246, 0.44);
+      font-family: var(--mono);
+      font-size: 8.5px;
+      letter-spacing: 0.75px;
+      padding: 4px 3px 6px;
+      cursor: pointer;
+      position: relative;
+      transition: color 0.22s ease;
+    }
+    .chap.active {
+      color: #fff;
+      text-shadow: 0 0 10px rgba(255, 160, 200, 0.85);
+    }
+    .chap.active::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      bottom: 0;
+      height: 1.5px;
+      background: linear-gradient(90deg, #ffd88a, #ff7eb3);
+      box-shadow: 0 0 8px rgba(255, 130, 180, 0.9);
+      border-radius: 2px;
+    }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 5px 7px;
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+      border-radius: 999px;
+      background: rgba(14, 7, 12, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 6px 26px rgba(0, 0, 0, 0.68);
+    }
+    .toolbar::-webkit-scrollbar { display: none; }
+    .btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      color: rgba(255, 245, 249, 0.94);
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: 0.3px;
+      padding: 6px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn:active { transform: scale(0.93); }
+    .btn.active {
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.48), rgba(255, 198, 122, 0.34));
+      border-color: rgba(255, 214, 232, 0.78);
+      color: #fff;
+      box-shadow: 0 0 12px rgba(255, 126, 179, 0.35);
+    }
+
+    .touch-hint {
+      position: fixed;
+      bottom: calc(max(10px, env(safe-area-inset-bottom)) + 78px);
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      letter-spacing: 0.7px;
+      color: rgba(255, 224, 236, 0.74);
+      pointer-events: none;
+      z-index: 9;
+      opacity: 0;
+      white-space: nowrap;
+      transition: opacity 0.45s ease;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.96);
+    }
+    .touch-hint.show { opacity: 1; }
+
+    /* Loading & Safe Gallery Fallback Overlay */
+    #status {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      background: radial-gradient(circle at center, #14070e 0%, #030203 70%);
+      color: rgba(255, 228, 238, 0.92);
+      font-size: 11px;
+      line-height: 1.55;
+      letter-spacing: 0.7px;
+      text-align: center;
+      padding: 28px;
+      z-index: 30;
+      transition: opacity 0.55s ease;
+    }
+    #status.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .loader-ring {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.8px solid rgba(255, 150, 190, 0.22);
+      border-top-color: #ff9bc0;
+      animation: spin 0.85s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .pick-btn {
+      display: none;
+      margin-top: 4px;
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.55), rgba(255, 204, 130, 0.42));
+      border: 1px solid rgba(255, 220, 234, 0.85);
+      color: #fff;
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .pick-btn.show { display: inline-block; }
+    #filePicker { display: none; }
+  </style>
+</head>
+<body>
+
+<canvas id="main"></canvas>
+
+<div class="frame" aria-hidden="true">
+  <div class="corner c-tl"></div>
+  <div class="corner c-tr"></div>
+  <div class="corner c-bl"></div>
+  <div class="corner c-br"></div>
+</div>
+
+<div class="hud-top">
+  <div>
+    <div>LOVE_LETTER.toe <span class="dim">· Nijum</span></div>
+    <div class="dim" id="statWords">words 7,250+ · langs 92</div>
+  </div>
+  <div style="text-align:right">
+    <div><span class="dot"></span><span id="hudClock">00:00</span> · <span id="hudState">BUILD</span></div>
+    <div class="dim">zoom <span id="hudZoom">1.0×</span> · <span id="hudMode">b&amp;w+spot</span></div>
+  </div>
+</div>
+
+<div class="caption" id="caption">every word, a different language...</div>
+<div class="touch-hint" id="touchHint">slide for color glow · pinch or double-tap to zoom</div>
+
+<div id="tooltip" role="status" aria-live="polite">
+  <span class="swatch" id="ttSwatch"></span>
+  <span class="lang" id="ttLang"></span>
+  <span class="sep">·</span>
+  <span class="phrase" id="ttPhrase"></span>
+</div>
+
+<div class="bottom-dock">
+  <div class="chapters">
+    <button class="chap active" data-chap="word">WORD</button>
+    <button class="chap" data-chap="portrait">PORTRAIT</button>
+    <button class="chap" data-chap="eye">EYE</button>
+    <button class="chap" data-chap="lips">LIPS</button>
+    <button class="chap" data-chap="cheek">CHEEK</button>
+    <button class="chap" data-chap="hair">HAIR</button>
+  </div>
+  <div class="toolbar">
+    <button class="btn" id="btnReplay">↻ Build</button>
+    <button class="btn" id="btnAuto">▶ Auto</button>
+    <button class="btn active" id="btnMode">✦ Spot</button>
+    <button class="btn" id="btnHand">Touch</button>
+    <button class="btn" id="btnMinus" aria-label="Zoom out">－</button>
+    <button class="btn" id="btnPlus" aria-label="Zoom in">＋</button>
+  </div>
+</div>
+
+<div id="status">
+  <div class="loader-ring" id="loaderRing"></div>
+  <div id="statusText">weaving 7,250+ words in 92 languages<br/>for Nijum...</div>
+  <button class="pick-btn" id="pickBtn">📁 Gallery theke photo select koro</button>
+  <input type="file" id="filePicker" accept="image/*" />
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // 92 Unique Languages — verified phrases of "I love you" (English personalized for Nijum)
+  const LANGS = [
+    ["ENGLISH", "I love you Nijum", "#ffe8ad"],
+    ["BENGALI", "আমি তোমাকে ভালোবাসি", "#ff8ab8"],
+    ["HINDI", "मैं तुमसे प्यार करता हूँ", "#ffad7a"],
+    ["URDU", "میں تم سے محبت کرتا ہوں", "#ffc98b"],
+    ["ARABIC", "أحبك", "#ffd88a"],
+    ["PERSIAN", "دوستت دارم", "#ff99b8"],
+    ["TURKISH", "Seni seviyorum", "#ff7ea8"],
+    ["FRENCH", "Je t'aime", "#ff96c5"],
+    ["SPANISH", "Te amo", "#ffb27d"],
+    ["PORTUGUESE", "Eu te amo", "#ff9d82"],
+    ["ITALIAN", "Ti amo", "#ff879c"],
+    ["GERMAN", "Ich liebe dich", "#ffd1a1"],
+    ["DUTCH", "Ik hou van jou", "#ffbb91"],
+    ["RUSSIAN", "Я тебя люблю", "#ff9ec4"],
+    ["UKRAINIAN", "Я тебе кохаю", "#e5a3ff"],
+    ["POLISH", "Kocham cię", "#ff89a6"],
+    ["CZECH", "Miluji tě", "#ffb5a8"],
+    ["SLOVAK", "Ľúbim ťa", "#ffc5a1"],
+    ["HUNGARIAN", "Szeretlek", "#ff9e9e"],
+    ["ROMANIAN", "Te iubesc", "#ffa8be"],
+    ["BULGARIAN", "Обичам те", "#f6a5e8"],
+    ["GREEK", "Σ' αγαπώ", "#ffd4a8"],
+    ["SWEDISH", "Jag älskar dig", "#ffdba8"],
+    ["NORWEGIAN", "Jeg elsker deg", "#f2b8ff"],
+    ["DANISH", "Jeg elsker dig", "#ffadbb"],
+    ["FINNISH", "Minä rakastan sinua", "#d8b0ff"],
+    ["ICELANDIC", "Ég elska þig", "#c9baff"],
+    ["IRISH", "Tá grá agam duit", "#ffc999"],
+    ["WELSH", "Rwy'n dy garu di", "#ff9ec0"],
+    ["SCOTTISH GAELIC", "Tha gaol agam ort", "#f0b4f5"],
+    ["CATALAN", "T'estimo", "#ffa38f"],
+    ["GALICIAN", "Quérote", "#ffb88f"],
+    ["BASQUE", "Maite zaitut", "#ff969e"],
+    ["CROATIAN", "Volim te", "#ffadd0"],
+    ["SERBIAN", "Волим те", "#e3abff"],
+    ["ESPERANTO", "Mi amas vin", "#e6b8ff"],
+    ["SLOVENIAN", "Ljubim te", "#ffa6c8"],
+    ["MACEDONIAN", "Те сакам", "#f5a8dd"],
+    ["ALBANIAN", "Të dua", "#ff93ad"],
+    ["LITHUANIAN", "Aš tave myliu", "#ffc29e"],
+    ["LATVIAN", "Es tevi mīlu", "#ffadc2"],
+    ["ESTONIAN", "Ma armastan sind", "#dfb5ff"],
+    ["BELARUSIAN", "Я цябе кахаю", "#ffa1be"],
+    ["MALTESE", "Inħobbok", "#ffd29b"],
+    ["LUXEMBOURGISH", "Ech hunn dech gär", "#ffb6a6"],
+    ["JAPANESE", "愛してる", "#ffa0c8"],
+    ["KOREAN", "사랑해", "#d59eff"],
+    ["MANDARIN", "我爱你", "#ff8b9e"],
+    ["CANTONESE", "我愛你", "#ff9db0"],
+    ["VIETNAMESE", "Anh yêu em", "#ffbc8c"],
+    ["THAI", "ผมรักคุณ", "#ff9cc0"],
+    ["LAO", "ຂ້ອຍຮັກເຈົ້າ", "#ffbf98"],
+    ["KHMER", "ខ្ញុំស្រឡាញ់អ្នក", "#ffd494"],
+    ["BURMESE", "ချစ်တယ်", "#f7a8e2"],
+    ["INDONESIAN", "Aku cinta kamu", "#ffaa88"],
+    ["MALAY", "Saya cinta padamu", "#ffb998"],
+    ["FILIPINO", "Mahal kita", "#ff8fb5"],
+    ["CEBUANO", "Gihigugma tika", "#ffa8bf"],
+    ["JAVANESE", "Aku tresna sampeyan", "#ffd29e"],
+    ["SUNDANESE", "Abdi bogoh ka anjeun", "#ffbfad"],
+    ["TAMIL", "நான் உன்னை காதலிக்கிறேன்", "#ffa47c"],
+    ["TELUGU", "నేను నిన్ను ప్రేమిస్తున్నాను", "#ffe396"],
+    ["KANNADA", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", "#ffae94"],
+    ["MALAYALAM", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", "#ffa2c0"],
+    ["PUNJABI", "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ", "#ffc67d"],
+    ["GUJARATI", "હું તને પ્રેમ કરું છું", "#ebb2ff"],
+    ["MARATHI", "मी तुझ्यावर प्रेम करतो", "#ffa091"],
+    ["ODIA", "ମୁଁ ତୁମକୁ ଭଲପାଏ", "#ffbf92"],
+    ["ASSAMESE", "মই তোমাক ভাল পাওঁ", "#ff9eb6"],
+    ["NEPALI", "म तिमीलाई माया गर्छु", "#ffc98e"],
+    ["SINHALA", "මම ඔයාට ආදරෙයි", "#f3a8e6"],
+    ["PASHTO", "زه تا سره مینه لرم", "#ffd099"],
+    ["KURDISH", "Ez ji te hez dikim", "#ff9ca8"],
+    ["ARMENIAN", "Ես քեզ սիրում եմ", "#e7aeff"],
+    ["GEORGIAN", "მიყვარხარ", "#ff9eb8"],
+    ["AZERBAIJANI", "Mən səni sevirəm", "#ffba8a"],
+    ["KAZAKH", "Мен сені жақсы көремін", "#ffc794"],
+    ["UZBEK", "Men seni sevaman", "#ffa1b5"],
+    ["MONGOLIAN", "Би чамд хайртай", "#d7b0ff"],
+    ["HEBREW", "אני אוהב אותך", "#ffd99a"],
+    ["SWAHILI", "Nakupenda", "#ffc985"],
+    ["AMHARIC", "እወድሻለሁ", "#ff9e8e"],
+    ["SOMALI", "Waan ku jeclahay", "#ffae9c"],
+    ["YORUBA", "Mo nífẹ̀ẹ́ rẹ", "#ffd28e"],
+    ["IGBO", "A hụrụ m gị n'anya", "#ff9fb5"],
+    ["HAUSA", "Ina son ki", "#ffc594"],
+    ["ZULU", "Ngiyakuthanda", "#f0a5e8"],
+    ["XHOSA", "Ndiyakuthanda", "#ff96b0"],
+    ["AFRIKAANS", "Ek het jou lief", "#ffd6a5"],
+    ["MALAGASY", "Tiako ianao", "#ffd08a"],
+    ["HAWAIIAN", "Aloha au iā ʻoe", "#ffac9e"],
+    ["MAORI", "Aroha ahau ki a koe", "#ffdba1"]
+  ].map(([lang, text, hex]) => ({
+    lang,
+    text,
+    hex,
+    rgb: [
+      parseInt(hex.slice(1, 3), 16),
+      parseInt(hex.slice(3, 5), 16),
+      parseInt(hex.slice(5, 7), 16)
+    ],
+    wc: text.trim().split(/\s+/).filter(Boolean).length
+  }));
+
+  const TARGET_WORDS = 7250;
+  const MAX_ZOOM_MULT = 26;
+  const FONT_FAMILY = `"Cormorant Garamond", "Noto Sans Bengali", "Noto Sans Devanagari", "Noto Sans Gujarati", "Noto Sans Telugu", "Noto Sans Tamil", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Gurmukhi", "Noto Sans Oriya", "Noto Sans Arabic", "Noto Sans Hebrew", "Noto Sans Ethiopic", "Noto Sans Thai", "Noto Sans Myanmar", "Noto Sans Khmer", "Noto Sans Lao", "Noto Sans JP", "Noto Sans KR", "Noto Sans SC", Georgia, "Times New Roman", system-ui, sans-serif`;
+
+  const fontStr = (sizePx, weight = 600) => `${weight} ${sizePx.toFixed(2)}px ${FONT_FAMILY}`;
+
+  // Hero Centerpiece rows visible on tight zoom-in / intro / loop
+  const HERO_CLUSTER = [
+    { text: "Seni seviyorum  ·  愛してる  ·  Nakupenda", dx: 0, dy: -24.5, sz: 4.2, col: "#ffc9a3", glow: "#ff7e8f" },
+    { text: "আমি তোমাকে ভালোবাসি, নিঝুম", dx: 0, dy: -16.8, sz: 5.7, col: "#ffe39a", glow: "#ff7eb3" },
+    { text: "પ્રેમ કરું છું  ·  أحبك  ·  사랑해", dx: 0, dy: -9.4, sz: 4.7, col: "#f7c8ff", glow: "#cc66ff" },
+    { text: "I love you Nijum", dx: 0, dy: 0, sz: 9.8, col: "#fff4d1", glow: "#ff8ab8", main: true },
+    { text: "నేను నిన్ను ప్రేమిస్తున్నాను  ·  Ich liebe dich", dx: 0, dy: 9.8, sz: 4.4, col: "#ffdf9e", glow: "#ff9b52" },
+    { text: "Te amo  ·  Szeretlek  ·  Je t'aime", dx: 0, dy: 17.0, sz: 4.7, col: "#ffb8d5", glow: "#ff5c93" },
+    { text: "Я тебя люблю  ·  मैं तुमसे प्यार करता हूँ", dx: 0, dy: 24.0, sz: 4.1, col: "#ffd6b0", glow: "#ff8570" }
+  ];
+
+  // DOM References
+  const canvas = document.getElementById("main");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const statusEl = document.getElementById("status");
+  const statusText = document.getElementById("statusText");
+  const loaderRing = document.getElementById("loaderRing");
+  const pickBtn = document.getElementById("pickBtn");
+  const filePicker = document.getElementById("filePicker");
+  const statWords = document.getElementById("statWords");
+  const hudClock = document.getElementById("hudClock");
+  const hudState = document.getElementById("hudState");
+  const hudZoom = document.getElementById("hudZoom");
+  const hudMode = document.getElementById("hudMode");
+  const captionEl = document.getElementById("caption");
+  const touchHint = document.getElementById("touchHint");
+  const tooltip = document.getElementById("tooltip");
+  const ttSwatch = document.getElementById("ttSwatch");
+  const ttLang = document.getElementById("ttLang");
+  const ttPhrase = document.getElementById("ttPhrase");
+  const btnReplay = document.getElementById("btnReplay");
+  const btnAuto = document.getElementById("btnAuto");
+  const btnMode = document.getElementById("btnMode");
+  const btnHand = document.getElementById("btnHand");
+  const btnMinus = document.getElementById("btnMinus");
+  const btnPlus = document.getElementById("btnPlus");
+  const chapBtns = Array.from(document.querySelectorAll(".chap"));
+
+  let vw = window.innerWidth || 360;
+  let vh = window.innerHeight || 720;
+  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  function computeFitScale() {
+    const usableW = Math.max(200, vw * 0.96);
+    const usableH = Math.max(240, vh * 0.78);
+    return Math.min(usableW / worldW, usableH / worldH);
+  }
+
+  function resizeViewport() {
+    vw = window.innerWidth || 360;
+    vh = window.innerHeight || 720;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(vw * dpr);
+    canvas.height = Math.round(vh * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (ready) {
+      fitScale = computeFitScale();
+      if (cam.zoom < fitScale * 0.85) {
+        cam.zoom = cam.targetZoom = fitScale;
+      }
+      clampCamera();
+    }
+  }
+  window.addEventListener("resize", () => { lastTipLang = ""; resizeViewport(); });
+  window.addEventListener("orientationchange", () => setTimeout(resizeViewport, 120));
+
+  // Offscreen Buffers
+  const bwTex = document.createElement("canvas");
+  const colorTex = document.createElement("canvas");
+  const spotCanvas = document.createElement("canvas");
+  const spotCtx = spotCanvas.getContext("2d");
+
+  let ready = false;
+  let worldW = 1000, worldH = 1250;
+  let texW = 1200, texH = 1500;
+  let fitScale = 0.35;
+  let focusX = 500, focusY = 560;
+  let placed = [];
+  let rows = [];
+  let buildParticles = [];
+  let totalWords = 0;
+  let placedFontSize = 7.2;
+  let sampleRGB = null;
+  let sampleW = 160, sampleH = 200;
+
+  // Ambient floating warm micro-dust motes
+  const motes = Array.from({ length: 20 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    vx: (Math.random() - 0.5) * 0.008,
+    vy: -0.006 - Math.random() * 0.012,
+    r: 0.7 + Math.random() * 1.4,
+    a: 0.14 + Math.random() * 0.28,
+    phase: Math.random() * Math.PI * 2,
+    tint: Math.random() < 0.5 ? "255,190,214" : "255,224,164"
+  }));
+
+  // Interactive & Cinema State
+  let mode = "spot"; // "spot" | "color" | "bw"
+  let handMode = false;
+  let autoMode = false;
+  let autoStart = 0;
+  let buildStart = 0;
+  let building = false;
+  let hasInteracted = false;
+  let startClock = performance.now();
+  let lastFrameTime = performance.now();
+  let lastCaption = "";
+  let lastTipLang = "";
+  let cachedTipW = 180;
+  let lastTouchEndAt = 0;
+  let chapGlowWorld = null;
+  let rafId = 0;
+
+  const cam = { x: 500, y: 560, zoom: 1, targetX: 500, targetY: 560, targetZoom: 1, prevZoom: 1 };
+  const pointer = { active: false, sx: 0, sy: 0, wx: 0, wy: 0, radius: 130, targetAlpha: 0, alpha: 0, hueRgb: [255, 138, 184] };
+  const sparks = [];
+
+  resizeViewport();
+
+  // Wait safely for fonts (max 2s timeout so offline/slow mobile never stalls)
+  function waitFonts() {
+    if (!document.fonts || !document.fonts.ready) return Promise.resolve();
+    return Promise.race([
+      document.fonts.ready.catch(() => {}),
+      new Promise(res => setTimeout(res, 2000))
+    ]);
+  }
+
+  // Photo Loader with fallback filenames & Gallery picker (bypasses file:/// CORS taint!)
+  const CANDIDATES = ["photo.jpg", "photo.JPG", "photo.jpeg", "photo.png", "photo.webp", "Photo.jpg"];
+  let tryIdx = 0;
+  let activeImage = null;
+
+  function showPickerFallback(msg) {
+    loaderRing.style.display = "none";
+    statusText.innerHTML = msg;
+    pickBtn.classList.add("show");
+  }
+
+  function handleLoadedImage(imageObj) {
+    if (!imageObj.naturalWidth || !imageObj.naturalHeight) {
+      showPickerFallback("Photo load hoyni. Gallery theke Nijum-er clear ekta chobi select koro:");
+      return;
+    }
+    activeImage = imageObj;
+    loaderRing.style.display = "block";
+    pickBtn.classList.remove("show");
+    statusText.innerHTML = "weaving 7,250+ words in 92 languages<br/>for Nijum...";
+    statusEl.classList.remove("hidden");
+
+    waitFonts().then(() => {
+      setTimeout(() => {
+        try {
+          buildAll(activeImage);
+        } catch (err) {
+          // Happens only if opened via file:/// in TrebEdit without FileReader
+          showPickerFallback("Local browser security-r karone photo read kora jayni.<br/>Niche tap kore Gallery theke photo select koro (ekbar-ei hobe!):");
+        }
+      }, 30);
+    });
+  }
+
+  function tryNextCandidate() {
+    if (tryIdx >= CANDIDATES.length) {
+      showPickerFallback("<code>photo.jpg</code> khuje paowa jayni.<br/>GitHub repository-te <code>index.html</code>-er pashe <b>photo.jpg</b> rakho, othoba niche tap kore Gallery theke select koro:");
+      return;
+    }
+    const img = new Image();
+    img.onload = () => handleLoadedImage(img);
+    img.onerror = () => {
+      tryIdx++;
+      tryNextCandidate();
+    };
+    img.src = CANDIDATES[tryIdx];
+  }
+
+  pickBtn.addEventListener("click", () => filePicker.click());
+  filePicker.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => handleLoadedImage(img);
+      img.onerror = () => showPickerFallback("Ei file-ta image hisebe open hoyni. Onno ekta JPG/PNG photo select koro.");
+      img.src = ev.target.result; // Data URL avoids CORS taint completely!
+    };
+    reader.readAsDataURL(file);
+  });
+
+  tryNextCandidate();
+
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function easeInOutQuart(t) { return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2; }
+
+  function setCaption(txt) {
+    if (txt === lastCaption) return;
+    lastCaption = txt;
+    if (!txt) {
+      captionEl.classList.remove("show");
+    } else {
+      captionEl.textContent = txt;
+      captionEl.classList.add("show");
+    }
+  }
+
+  function setActiveChapter(name) {
+    for (let i = 0; i < chapBtns.length; i++) {
+      chapBtns[i].classList.toggle("active", chapBtns[i].dataset.chap === name);
+    }
+  }
+
+  function clampCamera() {
+    const marginX = worldW * 0.45;
+    const marginY = worldH * 0.45;
+    cam.targetX = Math.max(-marginX * 0.12, Math.min(worldW + marginX * 0.12, cam.targetX));
+    cam.targetY = Math.max(-marginY * 0.12, Math.min(worldH + marginY * 0.12, cam.targetY));
+    cam.x = Math.max(-marginX * 0.18, Math.min(worldW + marginX * 0.18, cam.x));
+    cam.y = Math.max(-marginY * 0.18, Math.min(worldH + marginY * 0.18, cam.y));
+    cam.targetZoom = Math.max(fitScale * 0.85, Math.min(fitScale * MAX_ZOOM_MULT, cam.targetZoom));
+  }
+
+  // Build Dense 7,250+ Word Tapestry + Photo Luminance/Color Texture Maps
+  function buildAll(sourceImg) {
+    const aspect = sourceImg.naturalHeight / sourceImg.naturalWidth;
+    worldW = 1000;
+    worldH = Math.round(Math.max(660, Math.min(1650, worldW * aspect)));
+
+    // Keep offscreen textures crisp & safe for mid-range Android RAM
+    const MAX_TEX = 1480;
+    const scale = Math.min(MAX_TEX / Math.max(worldW, worldH), 1.48);
+    texW = Math.round(worldW * scale);
+    texH = Math.round(worldH * scale);
+    bwTex.width = colorTex.width = texW;
+    bwTex.height = colorTex.height = texH;
+
+    // 1. Sample & Auto-Grade Source Photo
+    const srcC = document.createElement("canvas");
+    srcC.width = texW;
+    srcC.height = texH;
+    const sCtx = srcC.getContext("2d", { willReadFrequently: true });
+    sCtx.drawImage(sourceImg, 0, 0, texW, texH);
+    const pData = sCtx.getImageData(0, 0, texW, texH).data; // throws if file:/// tainted
+
+    // Histogram auto-exposure (balanced soft highlights, velvet shadows)
+    const hist = new Uint32Array(256);
+    const stridePx = 4 * 7;
+    let totalSamples = 0;
+    for (let i = 0; i < pData.length; i += stridePx) {
+      const l = Math.round(0.299 * pData[i] + 0.587 * pData[i + 1] + 0.114 * pData[i + 2]);
+      hist[l < 0 ? 0 : (l > 255 ? 255 : l)]++;
+      totalSamples++;
+    }
+    let acc = 0, pLow = 8, pHigh = 246;
+    for (let i = 0; i < 256; i++) {
+      acc += hist[i];
+      if (acc >= totalSamples * 0.03) { pLow = i; break; }
+    }
+    acc = 0;
+    for (let i = 0; i < 256; i++) {
+      acc += hist[i];
+      if (acc >= totalSamples * 0.985) { pHigh = i; break; }
+    }
+    const span = Math.max(55, pHigh - pLow);
+
+    // Find visual center of portrait subject
+    let sumW = 0, sumX = 0, sumY = 0;
+    for (let y = Math.floor(texH * 0.15); y < Math.floor(texH * 0.72); y += 8) {
+      for (let x = Math.floor(texW * 0.20); x < Math.floor(texW * 0.80); x += 8) {
+        const idx = (y * texW + x) * 4;
+        const l = (0.299 * pData[idx] + 0.587 * pData[idx + 1] + 0.114 * pData[idx + 2]) / 255;
+        const dx = (x / texW) - 0.5;
+        const dy = (y / texH) - 0.42;
+        const w = Math.pow(Math.max(0, l), 1.55) * Math.exp(-(dx * dx + dy * dy) * 7.2);
+        sumW += w;
+        sumX += w * x;
+        sumY += w * y;
+      }
+    }
+    if (sumW > 0.001) {
+      focusX = (sumX / sumW) / scale;
+      focusY = (sumY / sumW) / scale;
+    } else {
+      focusX = worldW * 0.5;
+      focusY = worldH * 0.43;
+    }
+
+    // Low-res RGB lookup for razor-sharp live vector zoom
+    sampleW = 160;
+    sampleH = Math.max(96, Math.round(sampleW * aspect));
+    const lowC = document.createElement("canvas");
+    lowC.width = sampleW;
+    lowC.height = sampleH;
+    const lowCtx = lowC.getContext("2d", { willReadFrequently: true });
+    lowCtx.drawImage(sourceImg, 0, 0, sampleW, sampleH);
+    sampleRGB = lowCtx.getImageData(0, 0, sampleW, sampleH).data;
+
+    // 2. Calibrate Dense Grid to hit >= 7,250 REAL words across 92 unique languages
+    const mC = document.createElement("canvas");
+    mC.width = texW;
+    mC.height = texH;
+    const mCtx = mC.getContext("2d", { willReadFrequently: true });
+
+    let fontSize = 8.4;
+    for (let pass = 0; pass < 10; pass++) {
+      placed = [];
+      rows = [];
+      totalWords = 0;
+      mCtx.font = fontStr(fontSize, 600);
+      const widths = LANGS.map(item => Math.max(fontSize * 1.1, mCtx.measureText(item.text).width));
+      const rowH = fontSize * 1.07;
+      let li = 0, rIdx = 0;
+
+      for (let y = fontSize * 0.9; y < worldH + rowH * 0.3; y += rowH) {
+        const items = [];
+        let x = -((rIdx * 43 + (rIdx % 5) * 19) % 72);
+        while (x < worldW) {
+          const idx = li % LANGS.length;
+          const meta = LANGS[idx];
+          const w = widths[idx];
+          if (x + w > -6 && x < worldW + 6) {
+            const p = { x, y, w, li: idx, meta };
+            placed.push(p);
+            items.push(p);
+            totalWords += meta.wc;
+          }
+          x += w + fontSize * 0.42;
+          li++;
+        }
+        rows.push({ y, items });
+        rIdx++;
+      }
+
+      if (totalWords >= TARGET_WORDS && totalWords <= TARGET_WORDS + 1400) break;
+      const ratio = Math.sqrt(totalWords / (TARGET_WORDS + 450));
+      fontSize = Math.max(4.0, Math.min(13.0, fontSize * ratio));
+    }
+    placedFontSize = fontSize;
+
+    // 3. Render Multi-Strata Dense Typography Mask
+    mCtx.clearRect(0, 0, texW, texH);
+    mCtx.save();
+    mCtx.scale(scale, scale);
+    mCtx.textBaseline = "alphabetic";
+    mCtx.direction = "ltr";
+
+    // Subtle secondary woven sub-layer (fills micro-gaps so portrait reads solid, not creepy!)
+    mCtx.font = fontStr(fontSize * 0.85, 500);
+    mCtx.fillStyle = "rgba(255,255,255,0.26)";
+    for (let i = 0; i < placed.length; i += 2) {
+      const p = placed[i];
+      mCtx.fillText(p.meta.text, p.x + 2.0, p.y + fontSize * 0.48);
+    }
+
+    // Crisp primary 7,250+ words layer
+    mCtx.font = fontStr(fontSize, 600);
+    mCtx.fillStyle = "#ffffff";
+    for (let i = 0; i < placed.length; i++) {
+      const p = placed[i];
+      mCtx.fillText(p.meta.text, p.x, p.y);
+    }
+    mCtx.restore();
+    const mData = mCtx.getImageData(0, 0, texW, texH).data;
+
+    // 4. Smooth Warm Prism Ambient Color Wash
+    const prismSmall = document.createElement("canvas");
+    prismSmall.width = 48;
+    prismSmall.height = Math.max(32, Math.round(48 * aspect));
+    const psCtx = prismSmall.getContext("2d");
+    const blobs = [
+      [0.20, 0.25, "rgba(255, 198, 122, 0.92)"],
+      [0.82, 0.22, "rgba(255, 126, 178, 0.92)"],
+      [0.50, 0.50, "rgba(255, 152, 146, 0.86)"],
+      [0.24, 0.78, "rgba(204, 130, 255, 0.86)"],
+      [0.80, 0.78, "rgba(255, 212, 134, 0.90)"],
+      [0.52, 0.14, "rgba(255, 165, 212, 0.82)"]
+    ];
+    psCtx.fillStyle = "#ff9bb8";
+    psCtx.fillRect(0, 0, prismSmall.width, prismSmall.height);
+    for (const [bx, by, col] of blobs) {
+      const gx = bx * prismSmall.width;
+      const gy = by * prismSmall.height;
+      const g = psCtx.createRadialGradient(gx, gy, 0, gx, gy, prismSmall.width * 0.62);
+      g.addColorStop(0, col);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      psCtx.fillStyle = g;
+      psCtx.fillRect(0, 0, prismSmall.width, prismSmall.height);
+    }
+    const prismFull = document.createElement("canvas");
+    prismFull.width = texW;
+    prismFull.height = texH;
+    const pfCtx = prismFull.getContext("2d", { willReadFrequently: true });
+    pfCtx.drawImage(prismSmall, 0, 0, texW, texH);
+    const aData = pfCtx.getImageData(0, 0, texW, texH).data;
+
+    // 5. Pixel-Accurate B&W + Rich Color Texture Synthesis (editorial scan + film grain + soft vignette)
+    const bwCtx = bwTex.getContext("2d");
+    const colCtx = colorTex.getContext("2d");
+    const bwImg = bwCtx.createImageData(texW, texH);
+    const colImg = colCtx.createImageData(texW, texH);
+    const bwOut = bwImg.data;
+    const colOut = colImg.data;
+
+    for (let y = 0; y < texH; y++) {
+      const ny = y / texH;
+      const scan = 0.97 + 0.03 * Math.sin(y * 1.45);
+      const ey = Math.min(ny, 1 - ny);
+      const fadeY = ey < 0.06 ? ey / 0.06 : 1;
+
+      for (let x = 0; x < texW; x++) {
+        const p = y * texW + x;
+        const i = p * 4;
+        const nx = x / texW;
+        const ex = Math.min(nx, 1 - nx);
+        const edgeFade = fadeY * (ex < 0.05 ? ex / 0.05 : 1);
+
+        const mask = mData[i + 3] / 255;
+        let r = clamp01((pData[i] - pLow) / span);
+        let g = clamp01((pData[i + 1] - pLow) / span);
+        let b = clamp01((pData[i + 2] - pLow) / span);
+
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        const curved = lum * lum * (3 - 2 * lum);
+        const lift = 0.06 + curved * 0.94;
+        const grain = (((p * 1103515245 + 12345) >>> 24) / 255 - 0.5) * 0.038;
+
+        // B&W Editorial Typography Composite
+        const underGlow = 0.18 * Math.pow(curved, 1.25);
+        const letterBw = (0.10 + 0.96 * Math.pow(lift, 0.90)) * mask;
+        const gray = clamp01((letterBw + underGlow * (1 - mask) + grain) * scan) * edgeFade;
+        const gb = Math.round(gray * 255);
+        bwOut[i] = gb;
+        bwOut[i + 1] = Math.round(gb * 0.985);
+        bwOut[i + 2] = Math.round(gb * 0.992);
+        bwOut[i + 3] = 255;
+
+        // Rich Color Texture Composite (photo RGB + warm prism wash)
+        const sat = 1.44;
+        const sr = clamp01(lum + (r - lum) * sat);
+        const sg = clamp01(lum + (g - lum) * sat);
+        const sb = clamp01(lum + (b - lum) * sat);
+        const ar = aData[i] / 255, ag = aData[i + 1] / 255, ab = aData[i + 2] / 255;
+
+        const cr = Math.min(1, (sr * 0.62 + ar * 0.38) * (0.34 + 1.16 * curved));
+        const cg = Math.min(1, (sg * 0.62 + ag * 0.38) * (0.31 + 1.12 * curved));
+        const cb = Math.min(1, (sb * 0.62 + ab * 0.38) * (0.34 + 1.12 * curved));
+        const cGain = (mask * 1.12 + 0.25 * Math.pow(curved, 1.18) * (1 - mask)) * scan * edgeFade;
+
+        colOut[i] = Math.round(clamp01(cr * cGain + grain * edgeFade) * 255);
+        colOut[i + 1] = Math.round(clamp01(cg * cGain + grain * edgeFade) * 255);
+        colOut[i + 2] = Math.round(clamp01(cb * cGain + grain * edgeFade) * 255);
+        colOut[i + 3] = 255;
+      }
+    }
+
+    bwCtx.putImageData(bwImg, 0, 0);
+    colCtx.putImageData(colImg, 0, 0);
+
+    // 6. Prepare 300 Kinetic Flying Phrases for Building Animation
+    buildParticles = [];
+    const stride = Math.max(1, Math.floor(placed.length / 300));
+    for (let i = 0; i < placed.length; i += stride) {
+      const p = placed[i];
+      const ang = Math.atan2(p.y - focusY, p.x - focusX) + (Math.random() - 0.5) * 0.65;
+      const dist = 240 + Math.random() * 540;
+      buildParticles.push({
+        tx: p.x,
+        ty: p.y,
+        sx: p.x + Math.cos(ang) * dist,
+        sy: p.y + Math.sin(ang) * dist * 0.72,
+        delay: Math.random() * 0.32,
+        meta: p.meta,
+        scaleStart: 1.45 + Math.random() * 1.75
+      });
+    }
+
+    fitScale = computeFitScale();
+    statWords.textContent = `words ${totalWords.toLocaleString()} · langs ${LANGS.length}`;
+    ready = true;
+    statusEl.classList.add("hidden");
+
+    cancelAnimationFrame(rafId);
+    lastFrameTime = performance.now();
+    triggerBuildSequence();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function getChapterPose(name) {
+    switch (name) {
+      case "word":
+        return { x: focusX, y: focusY, z: fitScale * 11.4, glow: null };
+      case "eye":
+        return {
+          x: focusX - worldW * 0.08,
+          y: focusY - worldH * 0.07,
+          z: fitScale * 2.35,
+          glow: { x: focusX - worldW * 0.09, y: focusY - worldH * 0.07 }
+        };
+      case "lips":
+        return {
+          x: focusX + worldW * 0.01,
+          y: focusY + worldH * 0.12,
+          z: fitScale * 2.55,
+          glow: { x: focusX + worldW * 0.01, y: focusY + worldH * 0.12 }
+        };
+      case "cheek":
+        return {
+          x: focusX + worldW * 0.17,
+          y: focusY + worldH * 0.04,
+          z: fitScale * 2.25,
+          glow: { x: focusX + worldW * 0.17, y: focusY + worldH * 0.05 }
+        };
+      case "hair":
+        return {
+          x: focusX - worldW * 0.21,
+          y: focusY - worldH * 0.13,
+          z: fitScale * 1.95,
+          glow: { x: focusX - worldW * 0.21, y: focusY - worldH * 0.12 }
+        };
+      case "portrait":
+      default:
+        return { x: worldW * 0.5, y: worldH * 0.5, z: fitScale, glow: null };
+    }
+  }
+
+  function triggerBuildSequence() {
+    autoMode = false;
+    btnAuto.classList.remove("active");
+    btnAuto.textContent = "▶ Auto";
+    building = true;
+    buildStart = performance.now();
+    const p = getChapterPose("word");
+    cam.x = cam.targetX = p.x;
+    cam.y = cam.targetY = p.y;
+    cam.zoom = cam.targetZoom = cam.prevZoom = p.z;
+    chapGlowWorld = null;
+    hideSpotlight();
+    setActiveChapter("word");
+    hudState.textContent = "WORD · BUILD";
+  }
+
+  function startAutoCinema() {
+    autoMode = true;
+    building = false;
+    autoStart = performance.now();
+    chapGlowWorld = null;
+    btnAuto.classList.add("active");
+    btnAuto.textContent = "⏸ Stop";
+    touchHint.classList.remove("show");
+  }
+
+  function stopAuto() {
+    if (!autoMode) return;
+    autoMode = false;
+    btnAuto.classList.remove("active");
+    btnAuto.textContent = "▶ Auto";
+  }
+
+  btnReplay.addEventListener("click", triggerBuildSequence);
+  btnAuto.addEventListener("click", () => autoMode ? stopAuto() : startAutoCinema());
+  btnMode.addEventListener("click", () => {
+    if (mode === "spot") {
+      mode = "color"; btnMode.textContent = "◉ Color"; btnMode.classList.add("active"); hudMode.textContent = "full color";
+    } else if (mode === "color") {
+      mode = "bw"; btnMode.textContent = "○ B&W"; btnMode.classList.remove("active"); hudMode.textContent = "pure b&w";
+    } else {
+      mode = "spot"; btnMode.textContent = "✦ Spot"; btnMode.classList.add("active"); hudMode.textContent = "b&w+spot";
+    }
+  });
+  btnHand.addEventListener("click", () => {
+    handMode = !handMode;
+    btnHand.textContent = handMode ? "✋ Pan" : "Touch";
+    btnHand.classList.toggle("active", handMode);
+  });
+  btnPlus.addEventListener("click", () => {
+    if (!ready) return;
+    stopAuto(); building = false;
+    cam.targetZoom = Math.min(fitScale * MAX_ZOOM_MULT, cam.targetZoom * 1.65);
+    clampCamera();
+  });
+  btnMinus.addEventListener("click", () => {
+    if (!ready) return;
+    stopAuto(); building = false;
+    cam.targetZoom = Math.max(fitScale * 0.85, cam.targetZoom / 1.65);
+    clampCamera();
+  });
+
+  chapBtns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (!ready) return;
+      stopAuto(); building = false;
+      const name = btn.dataset.chap;
+      setActiveChapter(name);
+      const pose = getChapterPose(name);
+      cam.targetX = pose.x;
+      cam.targetY = pose.y;
+      cam.targetZoom = pose.z;
+      clampCamera();
+      if (pose.glow) {
+        chapGlowWorld = { x: pose.glow.x, y: pose.glow.y };
+        hudState.textContent = `${name.toUpperCase()} · SHINE`;
+      } else {
+        chapGlowWorld = null;
+        hideSpotlight();
+        hudState.textContent = name.toUpperCase();
+      }
+      setCaption(name === "portrait" ? "...till the letter became you, Nijum." : "");
+    });
+  });
+
+  function screenToWorld(sx, sy) {
+    return {
+      x: cam.x + (sx - vw / 2) / cam.zoom,
+      y: cam.y + (sy - vh / 2) / cam.zoom
+    };
+  }
+  function worldToScreen(wx, wy) {
+    return {
+      x: vw / 2 + (wx - cam.x) * cam.zoom,
+      y: vh / 2 + (wy - cam.y) * cam.zoom
+    };
+  }
+
+  function findNearestWord(wx, wy) {
+    let best = null, minD = 1e12;
+    const band = placedFontSize * 3.8;
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      if (Math.abs(row.y - wy) > band) continue;
+      const items = row.items;
+      for (let i = 0; i < items.length; i++) {
+        const p = items[i];
+        const cx = p.x + p.w * 0.5;
+        const dx = cx - wx;
+        const dy = p.y - wy;
+        const d = dx * dx + dy * dy;
+        if (d < minD) { minD = d; best = p; }
+      }
+    }
+    return best;
+  }
+
+  function spawnSparks(sx, sy, rgb, count = 2) {
+    if (sparks.length > 65) return;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 0.45 + Math.random() * 1.45;
+      sparks.push({
+        x: sx + (Math.random() - 0.5) * 14,
+        y: sy + (Math.random() - 0.5) * 14,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 0.45,
+        life: 1,
+        r: 1.2 + Math.random() * 2.1,
+        rgb
+      });
+    }
+  }
+
+  function setSpotlight(sx, sy, emitSparks = false) {
+    const w = screenToWorld(sx, sy);
+    pointer.active = true;
+    pointer.sx = sx;
+    pointer.sy = sy;
+    pointer.wx = w.x;
+    pointer.wy = w.y;
+    pointer.targetAlpha = 1;
+
+    const hit = findNearestWord(w.x, w.y);
+    if (hit) {
+      pointer.hueRgb = hit.meta.rgb;
+      if (hit.meta.lang !== lastTipLang) {
+        lastTipLang = hit.meta.lang;
+        ttSwatch.style.background = hit.meta.hex;
+        ttSwatch.style.boxShadow = `0 0 8px ${hit.meta.hex}`;
+        ttLang.textContent = hit.meta.lang;
+        ttPhrase.textContent = hit.meta.text;
+        cachedTipW = Math.min(vw - 24, tooltip.getBoundingClientRect().width || 180);
+      }
+      const halfW = cachedTipW * 0.5;
+      const tx = Math.max(12 + halfW, Math.min(vw - 12 - halfW, sx));
+      const ty = sy < 118 ? sy + 52 : sy - 48;
+      tooltip.style.transform = `translate(${tx.toFixed(1)}px, ${ty.toFixed(1)}px) translate(-50%, -50%)`;
+      tooltip.style.opacity = "1";
+    }
+    if (emitSparks) spawnSparks(sx, sy, pointer.hueRgb, 2);
+  }
+
+  function hideSpotlight() {
+    pointer.active = false;
+    pointer.targetAlpha = 0;
+    tooltip.style.opacity = "0";
+  }
+
+  // Multi-Touch Gestures: 1-Finger Spotlight OR Pan, 2-Finger Pinch-Zoom, Double-Tap Cycle
+  let lastPinchDist = 0;
+  let lastPan = null;
+  let lastTapTime = 0;
+
+  canvas.addEventListener("touchstart", (e) => {
+    if (!ready) return;
+    e.preventDefault();
+    hasInteracted = true;
+    touchHint.classList.remove("show");
+    stopAuto();
+    chapGlowWorld = null;
+    building = false;
+
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      const now = performance.now();
+      if (now - lastTapTime < 280) {
+        const w = screenToWorld(t.clientX, t.clientY);
+        const rel = cam.zoom / fitScale;
+        if (rel < 1.9) {
+          cam.targetX = w.x; cam.targetY = w.y; cam.targetZoom = fitScale * 3.6;
+          setActiveChapter("eye");
+        } else if (rel < 6.5) {
+          cam.targetX = focusX; cam.targetY = focusY; cam.targetZoom = fitScale * 11.4;
+          setActiveChapter("word");
+        } else {
+          cam.targetX = worldW * 0.5; cam.targetY = worldH * 0.5; cam.targetZoom = fitScale;
+          setActiveChapter("portrait");
+        }
+        clampCamera();
+        lastTapTime = 0;
+      } else {
+        lastTapTime = now;
+      }
+
+      if (handMode) {
+        lastPan = { x: t.clientX, y: t.clientY };
+      } else {
+        setSpotlight(t.clientX, t.clientY, true);
+        hudState.textContent = "COLOR · SHINE";
+      }
+    } else if (e.touches.length === 2) {
+      lastPan = null;
+      hideSpotlight();
+      lastPinchDist = Math.hypot(
+        e.touches[0].clientX - e.touches[1].clientX,
+        e.touches[0].clientY - e.touches[1].clientY
+      );
+    }
+  }, { passive: false });
+
+  canvas.addEventListener("touchmove", (e) => {
+    if (!ready) return;
+    e.preventDefault();
+    if (e.touches.length === 1) {
+      const t = e.touches[0];
+      if (handMode && lastPan) {
+        const dx = t.clientX - lastPan.x;
+        const dy = t.clientY - lastPan.y;
+        cam.targetX = cam.x = cam.x - dx / cam.zoom;
+        cam.targetY = cam.y = cam.y - dy / cam.zoom;
+        clampCamera();
+        lastPan = { x: t.clientX, y: t.clientY };
+      } else {
+        setSpotlight(t.clientX, t.clientY, true);
+      }
+    } else if (e.touches.length === 2 && lastPinchDist > 8) {
+      const t0 = e.touches[0], t1 = e.touches[1];
+      const dist = Math.hypot(t0.clientX - t1.clientX, t0.clientY - t1.clientY);
+      const midX = (t0.clientX + t1.clientX) * 0.5;
+      const midY = (t0.clientY + t1.clientY) * 0.5;
+      const ratio = dist / lastPinchDist;
+
+      const worldBefore = screenToWorld(midX, midY);
+      const nextZoom = Math.max(fitScale * 0.85, Math.min(fitScale * MAX_ZOOM_MULT, cam.zoom * ratio));
+      cam.targetZoom = cam.zoom = nextZoom;
+      cam.targetX = cam.x = worldBefore.x - (midX - vw / 2) / nextZoom;
+      cam.targetY = cam.y = worldBefore.y - (midY - vh / 2) / nextZoom;
+      clampCamera();
+
+      lastPinchDist = dist;
+      hudState.textContent = "ZOOMING";
+    }
+  }, { passive: false });
+
+  canvas.addEventListener("touchend", () => {
+    lastTouchEndAt = performance.now();
+    lastPinchDist = 0;
+    lastPan = null;
+    hideSpotlight();
+  });
+  canvas.addEventListener("touchcancel", () => {
+    lastTouchEndAt = performance.now();
+    lastPinchDist = 0;
+    lastPan = null;
+    hideSpotlight();
+  });
+
+  // Desktop mouse support (ignores synthetic mouse events right after mobile touch)
+  canvas.addEventListener("mousemove", (e) => {
+    if (!ready || autoMode || building || performance.now() - lastTouchEndAt < 550) return;
+    setSpotlight(e.clientX, e.clientY, Math.random() < 0.42);
+  });
+  canvas.addEventListener("mouseleave", hideSpotlight);
+  canvas.addEventListener("wheel", (e) => {
+    if (!ready) return;
+    e.preventDefault();
+    stopAuto(); building = false;
+    const f = e.deltaY < 0 ? 1.18 : 1 / 1.18;
+    const wb = screenToWorld(e.clientX, e.clientY);
+    cam.targetZoom = Math.max(fitScale * 0.85, Math.min(fitScale * MAX_ZOOM_MULT, cam.targetZoom * f));
+    cam.targetX = wb.x - (e.clientX - vw / 2) / cam.targetZoom;
+    cam.targetY = wb.y - (e.clientY - vh / 2) / cam.targetZoom;
+    clampCamera();
+  }, { passive: false });
+
+  function sampleLowRGB(wx, wy) {
+    if (!sampleRGB) return [220, 200, 210];
+    const sx = Math.max(0, Math.min(sampleW - 1, Math.floor((wx / worldW) * sampleW)));
+    const sy = Math.max(0, Math.min(sampleH - 1, Math.floor((wy / worldH) * sampleH)));
+    const i = (sy * sampleW + sx) * 4;
+    return [sampleRGB[i], sampleRGB[i + 1], sampleRGB[i + 2]];
+  }
+
+  // Glowing Hero Centerpiece ("I love you Nijum") auto-fitted to any mobile width!
+  function drawHeroCluster(alpha, tSec) {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.translate(vw / 2, vh / 2);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-cam.x, -cam.y);
+
+    // Subtle dark vignette backdrop behind hero so scattered words never clash
+    const scrimR = Math.max(60, 74);
+    const sg = ctx.createRadialGradient(focusX, focusY, 4, focusX, focusY, scrimR);
+    sg.addColorStop(0, `rgba(3,2,3,${(0.84 * alpha).toFixed(3)})`);
+    sg.addColorStop(0.55, `rgba(3,2,3,${(0.46 * alpha).toFixed(3)})`);
+    sg.addColorStop(1, "rgba(3,2,3,0)");
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(focusX, focusY, scrimR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Auto-scale so "I love you Nijum" never clips horizontally even on 320px phones
+    const maxWorldTextW = (vw * 0.86) / Math.max(0.01, cam.zoom);
+    const pulse = 1 + Math.sin(tSec * 2.1) * 0.018;
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.direction = "ltr";
+
+    for (let i = 0; i < HERO_CLUSTER.length; i++) {
+      const h = HERO_CLUSTER[i];
+      const px = focusX + h.dx;
+      const py = focusY + h.dy;
+      let sz = h.sz * (h.main ? pulse : 1);
+      ctx.font = fontStr(sz, h.main ? 700 : 600);
+      let finalW = ctx.measureText(h.text).width;
+      if (finalW > maxWorldTextW && finalW > 0) {
+        sz *= (maxWorldTextW / finalW);
+        ctx.font = fontStr(sz, h.main ? 700 : 600);
+        finalW = maxWorldTextW;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = alpha * (h.main ? 1 : 0.90);
+      ctx.shadowColor = h.glow;
+      ctx.shadowBlur = h.main ? 24 : 13;
+
+      if (h.main) {
+        const grad = ctx.createLinearGradient(px - finalW * 0.48, py, px + finalW * 0.48, py);
+        grad.addColorStop(0, "#ffeaa7");
+        grad.addColorStop(0.52, "#fff8e6");
+        grad.addColorStop(1, "#ff8bc0");
+        ctx.fillStyle = grad;
+      } else {
+        ctx.fillStyle = h.col;
+      }
+      ctx.fillText(h.text, px, py);
+      ctx.shadowBlur = 0;
+      ctx.fillText(h.text, px, py);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  // Live Viewport-Culled Vector Phrases (keeps 26× zoom AND zoomed spotlight razor-sharp!)
+  function drawVectorLayer(alpha, useFullColor, spotActive) {
+    if (alpha <= 0.01) return;
+    const minX = cam.x - vw / (2 * cam.zoom) - 100;
+    const maxX = cam.x + vw / (2 * cam.zoom) + 100;
+    const minY = cam.y - vh / (2 * cam.zoom) - 24;
+    const maxY = cam.y + vh / (2 * cam.zoom) + 24;
+    const spotWR = pointer.radius / Math.max(0.1, cam.zoom);
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(vw / 2, vh / 2);
+    ctx.scale(cam.zoom, cam.zoom);
+    ctx.translate(-cam.x, -cam.y);
+    ctx.textBaseline = "alphabetic";
+    ctx.textAlign = "left";
+    ctx.direction = "ltr";
+    ctx.font = fontStr(placedFontSize, 600);
+
+    for (let r = 0; r < rows.length; r++) {
+      const row = rows[r];
+      if (row.y < minY || row.y > maxY) continue;
+      const items = row.items;
+      for (let i = 0; i < items.length; i++) {
+        const p = items[i];
+        if (p.x + p.w < minX || p.x > maxX) continue;
+        const cx = p.x + p.w * 0.5;
+        const [pr, pg, pb] = sampleLowRGB(cx, p.y);
+        const lum = (0.299 * pr + 0.587 * pg + 0.114 * pb) / 255;
+
+        const d = spotActive ? Math.hypot(cx - pointer.wx, p.y - pointer.wy) : 1e9;
+        const spotK = spotActive && d < spotWR ? (1 - d / spotWR) * pointer.alpha : 0;
+
+        if (useFullColor || spotK > 0.05) {
+          const [ar, ag, ab] = p.meta.rgb;
+          const b = 0.28 + 1.02 * lum;
+          const mix = useFullColor ? 0.38 : (0.58 * spotK);
+          const cr = Math.min(255, Math.round((pr * (1 - mix) + ar * mix) * (0.55 + b * 0.78)));
+          const cg = Math.min(255, Math.round((pg * (1 - mix) + ag * mix) * (0.55 + b * 0.78)));
+          const cb = Math.min(255, Math.round((pb * (1 - mix) + ab * mix) * (0.55 + b * 0.78)));
+          if (!useFullColor && spotK < 0.99) {
+            const gBase = Math.min(255, Math.round((0.18 + lum * 0.88) * 255));
+            const rr = Math.round(gBase * (1 - spotK) + cr * spotK);
+            const gg = Math.round(gBase * (1 - spotK) + cg * spotK);
+            const bb = Math.round(gBase * (1 - spotK) + cb * spotK);
+            ctx.fillStyle = `rgb(${rr},${gg},${bb})`;
+          } else {
+            ctx.fillStyle = `rgb(${cr},${cg},${cb})`;
+          }
+        } else {
+          const v = Math.min(255, Math.round((0.17 + lum * 0.89) * 255));
+          ctx.fillStyle = `rgb(${v},${Math.round(v * 0.975)},${Math.round(v * 0.985)})`;
+        }
+        ctx.fillText(p.meta.text, p.x, p.y);
+      }
+    }
+    ctx.restore();
+  }
+
+  // Hybrid Raster-Color Reveal Spotlight + Studio Additive Bloom + Floating Shimmer Words
+  function drawSpotlight(tSec, vectorFade) {
+    if (pointer.alpha <= 0.01) return;
+    const R = Math.min(165, Math.max(105, Math.min(vw, vh) * 0.27));
+    pointer.radius = R;
+    const sx = pointer.sx, sy = pointer.sy;
+
+    // 1. Feathered real-color texture reveal (fades out cleanly once crisp live vector takes over!)
+    const rasterSpotStrength = pointer.alpha * (1 - vectorFade * 0.85);
+    if (mode !== "color" && rasterSpotStrength > 0.02) {
+      const spotDpr = Math.min(dpr, 1.5);
+      const spS = Math.max(2, Math.ceil(R * 2 * spotDpr));
+      if (spotCanvas.width !== spS || spotCanvas.height !== spS) {
+        spotCanvas.width = spS;
+        spotCanvas.height = spS;
+      }
+      spotCtx.setTransform(spotDpr, 0, 0, spotDpr, 0, 0);
+      spotCtx.clearRect(0, 0, R * 2, R * 2);
+
+      spotCtx.save();
+      spotCtx.translate(R - sx, R - sy);
+      spotCtx.translate(vw / 2, vh / 2);
+      spotCtx.scale(cam.zoom, cam.zoom);
+      spotCtx.translate(-cam.x, -cam.y);
+      spotCtx.drawImage(colorTex, 0, 0, worldW, worldH);
+      spotCtx.restore();
+
+      spotCtx.save();
+      spotCtx.globalCompositeOperation = "destination-in";
+      const mg = spotCtx.createRadialGradient(R, R, R * 0.06, R, R, R);
+      mg.addColorStop(0, `rgba(0,0,0,${rasterSpotStrength.toFixed(3)})`);
+      mg.addColorStop(0.50, `rgba(0,0,0,${(rasterSpotStrength * 0.88).toFixed(3)})`);
+      mg.addColorStop(0.80, `rgba(0,0,0,${(rasterSpotStrength * 0.36).toFixed(3)})`);
+      mg.addColorStop(1, "rgba(0,0,0,0)");
+      spotCtx.fillStyle = mg;
+      spotCtx.fillRect(0, 0, R * 2, R * 2);
+      spotCtx.restore();
+
+      ctx.drawImage(spotCanvas, sx - R, sy - R, R * 2, R * 2);
+    }
+
+    // 2. Warm additive bloom glow ring around touch point
+    const [hr, hg, hb] = pointer.hueRgb;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    const glow = ctx.createRadialGradient(sx, sy, 2, sx, sy, R * 1.08);
+    glow.addColorStop(0, `rgba(${hr},${hg},${hb},${(0.28 * pointer.alpha).toFixed(3)})`);
+    glow.addColorStop(0.45, `rgba(255,175,142,${(0.12 * pointer.alpha).toFixed(3)})`);
+    glow.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(sx, sy, R * 1.08, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3. Gently floating & magnified glowing words inside spotlight
+    const worldR = (R * 0.82) / Math.max(0.1, cam.zoom);
+    let drawn = 0;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.direction = "ltr";
+
+    for (let r = 0; r < rows.length && drawn < 22; r++) {
+      const row = rows[r];
+      if (Math.abs(row.y - pointer.wy) > worldR) continue;
+      const items = row.items;
+      for (let i = 0; i < items.length && drawn < 22; i += 2) {
+        const p = items[i];
+        const cx = p.x + p.w * 0.5;
+        const dx = cx - pointer.wx;
+        const dy = p.y - pointer.wy;
+        const d = Math.hypot(dx, dy);
+        if (d > worldR) continue;
+
+        const k = 1 - d / worldR;
+        const push = (7 + 14 * k) / cam.zoom;
+        const ang = Math.atan2(dy, dx);
+        const fx = cx + Math.cos(ang) * push + Math.sin(tSec * 2.5 + i) * (1.8 / cam.zoom);
+        const fy = p.y + Math.sin(ang) * push + Math.cos(tSec * 2.1 + r) * (1.8 / cam.zoom);
+        const sp = worldToScreen(fx, fy);
+
+        const [lr, lg, lb] = p.meta.rgb;
+        const fSz = Math.min(20, Math.max(8, placedFontSize * cam.zoom * (1.08 + 0.34 * k)));
+        ctx.font = fontStr(fSz, 600);
+        ctx.fillStyle = `rgba(${lr},${lg},${lb},${((0.26 + 0.54 * k) * pointer.alpha).toFixed(3)})`;
+        ctx.fillText(p.meta.text, sp.x, sp.y);
+        drawn++;
+      }
+    }
+    ctx.restore();
+  }
+
+  // Kinetic Building Animation Layer (300 phrases flying from depth into Nijum's portrait)
+  function drawBuildParticles(prog) {
+    if (prog <= 0 || prog >= 1) return;
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    ctx.textAlign = "left";
+    ctx.textBaseline = "alphabetic";
+    ctx.direction = "ltr";
+
+    for (let i = 0; i < buildParticles.length; i++) {
+      const bp = buildParticles[i];
+      const local = clamp01((prog - bp.delay) / 0.66);
+      if (local <= 0) continue;
+      const e = easeOutCubic(local);
+      const wx = bp.sx + (bp.tx - bp.sx) * e;
+      const wy = bp.sy + (bp.ty - bp.sy) * e;
+      const s = worldToScreen(wx, wy);
+      if (s.x < -190 || s.x > vw + 190 || s.y < -40 || s.y > vh + 40) continue;
+
+      const fade = local < 0.72 ? Math.min(1, local * 2.3) : (1 - local) / 0.28;
+      const sc = bp.scaleStart + (1 - bp.scaleStart) * e;
+      const fSz = Math.max(6, Math.min(26, placedFontSize * cam.zoom * sc * 0.92));
+      const [r, g, b] = bp.meta.rgb;
+
+      ctx.font = fontStr(fSz, 600);
+      ctx.fillStyle = `rgba(${r},${g},${b},${(fade * 0.50).toFixed(3)})`;
+      ctx.fillText(bp.meta.text, s.x, s.y);
+    }
+    ctx.restore();
+  }
+
+  // Subtle Ambient Floating Motes
+  function drawMotes(dt, tSec) {
+    ctx.save();
+    ctx.globalCompositeOperation = "lighter";
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i];
+      m.x += m.vx * dt;
+      m.y += m.vy * dt;
+      if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+      if (m.x < -0.02) m.x = 1.02;
+      if (m.x > 1.02) m.x = -0.02;
+      const flicker = 0.55 + 0.45 * Math.sin(m.phase + tSec * 2.0);
+      ctx.fillStyle = `rgba(${m.tint},${(m.a * flicker).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(m.x * vw, m.y * vh, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 22-Second Seamless Cinema Auto-Tour (mirrors video choreography + building animation!)
+  function updateAutoCinema(now) {
+    const t = ((now - autoStart) / 1000) % 22.0;
+    let pose, stateTxt = "", cap = "", activeC = "portrait";
+    let glowWorld = null;
+    let autoBuildProg = 1;
+
+    if (t < 1.8) {
+      pose = getChapterPose("word");
+      stateTxt = "WORD · 92 LANGS";
+      activeC = "word";
+      autoBuildProg = 0;
+    } else if (t < 5.6) {
+      const p = (t - 1.8) / 3.8;
+      const ez = easeInOutQuart(p);
+      const a = getChapterPose("word"), b = getChapterPose("portrait");
+      pose = { x: a.x + (b.x - a.x) * ez, y: a.y + (b.y - a.y) * ez, z: a.z + (b.z - a.z) * ez };
+      stateTxt = "GATHER · BUILD";
+      activeC = "word";
+      cap = "every word, a different language...";
+      autoBuildProg = p;
+    } else if (t < 7.5) {
+      pose = getChapterPose("portrait");
+      stateTxt = "B&W · 1.0×";
+      activeC = "portrait";
+      cap = "...till the letter became you, Nijum.";
+    } else if (t < 10.2) {
+      pose = getChapterPose("eye");
+      glowWorld = {
+        x: pose.glow.x + Math.sin((t - 7.5) * 2.2) * worldW * 0.08,
+        y: pose.glow.y + Math.cos((t - 7.5) * 1.7) * worldH * 0.02
+      };
+      stateTxt = "COLOR · SHINE";
+      activeC = "eye";
+    } else if (t < 12.6) {
+      pose = getChapterPose("lips");
+      glowWorld = { x: pose.glow.x + Math.sin((t - 10.2) * 2.4) * worldW * 0.05, y: pose.glow.y };
+      stateTxt = "COLOR · SHINE";
+      activeC = "lips";
+    } else if (t < 14.9) {
+      pose = getChapterPose("cheek");
+      glowWorld = {
+        x: pose.glow.x + Math.cos((t - 12.6) * 2.0) * worldW * 0.04,
+        y: pose.glow.y + Math.sin((t - 12.6) * 2.4) * worldH * 0.03
+      };
+      stateTxt = "COLOR · SHINE";
+      activeC = "cheek";
+    } else if (t < 17.0) {
+      pose = getChapterPose("hair");
+      glowWorld = { x: pose.glow.x, y: pose.glow.y + Math.sin((t - 14.9) * 2.0) * worldH * 0.05 };
+      stateTxt = "COLOR · SHINE";
+      activeC = "hair";
+    } else if (t < 19.2) {
+      pose = getChapterPose("portrait");
+      stateTxt = "PORTRAIT";
+      activeC = "portrait";
+      cap = t < 18.2 ? "every glow is 'I love you' in another language." : "for the one I'd write it for — Nijum 🤍";
+    } else {
+      const p = easeInOutQuart((t - 19.2) / 2.8);
+      const a = getChapterPose("portrait"), b = getChapterPose("word");
+      pose = { x: a.x + (b.x - a.x) * p, y: a.y + (b.y - a.y) * p, z: a.z + (b.z - a.z) * p };
+      stateTxt = "ZOOM IN · LOOP";
+      activeC = "word";
+    }
+
+    cam.targetX = pose.x;
+    cam.targetY = pose.y;
+    cam.targetZoom = pose.z;
+    setActiveChapter(activeC);
+    setCaption(cap);
+    hudState.textContent = stateTxt;
+
+    if (glowWorld) {
+      const sp = worldToScreen(glowWorld.x, glowWorld.y);
+      setSpotlight(sp.x, sp.y, Math.random() < 0.35);
+    } else {
+      hideSpotlight();
+    }
+    return autoBuildProg;
+  }
+
+  function loop(now) {
+    if (!ready) return;
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+
+    const tSec = (now - startClock) / 1000;
+    const mins = String(Math.floor(tSec / 60)).padStart(2, "0");
+    const secs = String(Math.floor(tSec % 60)).padStart(2, "0");
+    hudClock.textContent = `${mins}:${secs}`;
+
+    let buildProg = 1;
+    if (building) {
+      const eSec = (now - buildStart) / 1000;
+      if (eSec < 1.2) {
+        buildProg = 0;
+        const p = getChapterPose("word");
+        cam.x = cam.targetX = p.x;
+        cam.y = cam.targetY = p.y;
+        cam.zoom = cam.targetZoom = p.z;
+        setCaption("");
+        hudState.textContent = "WORD · INTRO";
+      } else if (eSec < 5.25) {
+        buildProg = clamp01((eSec - 1.2) / 4.05);
+        const ez = easeInOutQuart(buildProg);
+        const a = getChapterPose("word"), b = getChapterPose("portrait");
+        cam.x = cam.targetX = a.x + (b.x - a.x) * ez;
+        cam.y = cam.targetY = a.y + (b.y - a.y) * ez;
+        cam.zoom = cam.targetZoom = a.z + (b.z - a.z) * ez;
+        setCaption(buildProg < 0.7 ? "every word, a different language..." : "...till the letter became you, Nijum.");
+        hudState.textContent = "GATHER · BUILD";
+      } else {
+        building = false;
+        setActiveChapter("portrait");
+        hudState.textContent = "LIVE · READY";
+        if (!hasInteracted) touchHint.classList.add("show");
+      }
+    } else if (autoMode) {
+      buildProg = updateAutoCinema(now);
+    } else if (chapGlowWorld) {
+      const sp = worldToScreen(chapGlowWorld.x, chapGlowWorld.y);
+      setSpotlight(sp.x, sp.y, Math.random() < 0.25);
+    }
+
+    // Smooth camera interpolation (frame-rate independent)
+    const lerp = 1 - Math.exp(-8.5 * dt);
+    cam.prevZoom = cam.zoom;
+    cam.x += (cam.targetX - cam.x) * lerp;
+    cam.y += (cam.targetY - cam.y) * lerp;
+    cam.zoom += (cam.targetZoom - cam.zoom) * lerp;
+    pointer.alpha += (pointer.targetAlpha - pointer.alpha) * (1 - Math.exp(-11 * dt));
+
+    const zoomSpeed = Math.abs(Math.log(Math.max(0.01, cam.zoom) / Math.max(0.01, cam.prevZoom))) / dt;
+    const relZoom = cam.zoom / fitScale;
+    hudZoom.textContent = `${relZoom.toFixed(1)}×`;
+
+    ctx.fillStyle = "#030203";
+    ctx.fillRect(0, 0, vw, vh);
+
+    // Hybrid Raster ↔ Razor-Sharp Vector Rendering
+    const baseTex = mode === "color" ? colorTex : bwTex;
+    const vectorFade = clamp01((relZoom - 1.85) / 2.2);
+    const rasterBaseAlpha = (building || (autoMode && buildProg < 1) ? clamp01(buildProg * 1.38) : 1) * (1 - vectorFade * 0.94);
+
+    if (rasterBaseAlpha > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = rasterBaseAlpha;
+      ctx.translate(vw / 2, vh / 2);
+      ctx.scale(cam.zoom, cam.zoom);
+      ctx.translate(-cam.x, -cam.y);
+      ctx.drawImage(baseTex, 0, 0, worldW, worldH);
+      ctx.restore();
+
+      // Radial motion-streak zoom ghosts during fast building zoom-out / loop!
+      if (zoomSpeed > 0.35 && relZoom > 1.08 && relZoom < 9.5) {
+        const ghostStrength = Math.min(0.24, (zoomSpeed - 0.35) * 0.14) * rasterBaseAlpha;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const mult of [1.06, 1.13]) {
+          ctx.save();
+          ctx.globalAlpha = ghostStrength * (mult === 1.06 ? 1 : 0.55);
+          ctx.translate(vw / 2, vh / 2);
+          ctx.scale(cam.zoom * mult, cam.zoom * mult);
+          ctx.translate(-cam.x, -cam.y);
+          ctx.drawImage(colorTex, 0, 0, worldW, worldH);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+    }
+
+    if (vectorFade > 0.01) {
+      drawVectorLayer(vectorFade, mode === "color", mode !== "bw" && pointer.alpha > 0.04);
+    }
+
+    // Flying Build Particles during gathering / auto loop
+    if (buildProg > 0 && buildProg < 1) {
+      drawBuildParticles(buildProg);
+    }
+
+    // Centerpiece Glowing Hero "I love you Nijum" when zoomed tightly
+    const heroAlpha = clamp01((relZoom - 3.6) / 4.2);
+    drawHeroCluster(heroAlpha, tSec);
+
+    // Interactive Touch Color Reveal + Floating Words (skipped in pure B&W mode unless tapped? Keep gentle bloom in B&W too!)
+    if (mode !== "bw") {
+      drawSpotlight(tSec, vectorFade);
+    } else if (pointer.alpha > 0.01) {
+      const [hr, hg, hb] = pointer.hueRgb;
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      const g = ctx.createRadialGradient(pointer.sx, pointer.sy, 2, pointer.sx, pointer.sy, 110);
+      g.addColorStop(0, `rgba(${hr},${hg},${hb},${(0.2 * pointer.alpha).toFixed(3)})`);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(pointer.sx, pointer.sy, 110, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Ambient floating micro-dust motes
+    drawMotes(dt, tSec);
+
+    // Micro Sparkles on Touch Trail
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx * (dt * 60);
+      s.y += s.vy * (dt * 60);
+      s.life -= 1.65 * dt;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      const [sr, sg, sb] = s.rgb;
+      ctx.fillStyle = `rgba(${sr},${sg},${sb},${(s.life * 0.92).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Subtle Cinema Edge Vignette
+    const vig = ctx.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.36, vw / 2, vh / 2, Math.max(vw, vh) * 0.74);
+    vig.addColorStop(0, "rgba(0,0,0,0)");
+    vig.addColorStop(1, "rgba(0,0,0,0.52)");
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, vw, vh);
+
+    rafId = requestAnimationFrame(loop);
+  }
+})();
+</script>
+</body>
+</html>
